@@ -10,69 +10,94 @@
 <link rel="apple-touch-icon" href="../img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{--bg:#f6fbf2;--card:#fff;--ink:#11261a;--sub:#5b6f61;--line:#e2ecdd;--g:#16a34a;--g2:#0f7a37;--lemon:#facc15;--lime:#a3e635;--red:#dc2626;--redbg:#fef2f2;--amber:#b45309;--ambg:#fffbeb;--blue:#2563eb;--r:18px;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0b140e;--card:#122019;--ink:#e8f5e9;--sub:#9bb3a2;--line:#1f3428;--redbg:#2a1214;--ambg:#2a2110;color-scheme:dark}}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-a{color:var(--g)}button{font:inherit;cursor:pointer}
-header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0f2a1c,#14532d);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
-header img{width:34px;height:34px;border-radius:10px}header b{font-size:19px;letter-spacing:.2px}header small{display:block;font-size:12px;opacity:.75;font-weight:400}
-header .sp{flex:1}.pill{background:#ffffff1f;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:5px 11px;font-size:13px}
-main{max-width:760px;margin:0 auto;padding:12px 14px 110px}
-.note{background:var(--ambg);border:1px solid #f59e0b55;color:var(--ink);border-radius:14px;padding:10px 12px;font-size:13.5px;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
-.note button{margin-left:auto;background:none;border:0;color:var(--sub);font-size:18px;line-height:1}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:10px 0;box-shadow:0 1px 2px #0000000a}
-.card h2{margin:0 0 4px;font-size:20px}.card h3{margin:14px 0 6px;font-size:15px;display:flex;align-items:center;gap:6px}
-.card p{margin:6px 0}.card ul{margin:4px 0;padding-left:20px}.card li{margin:3px 0}
+:root{--bg:#f4f8f1;--bg2:#eaf3e4;--card:#ffffff;--ink:#0f1f15;--sub:#5f7366;--line:#e3ece0;--g:#16a34a;--g2:#15803d;--gl:#dcfce7;--lemon:#facc15;--lime:#a3e635;--red:#dc2626;--redbg:#fff1f1;--amb:#fffbeb;--ambl:#fde68a;--sh:0 1px 2px #0f1f150d,0 8px 24px #0f1f150f;--r:22px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0a120d;--bg2:#0f1a13;--card:#121e17;--ink:#e9f6ec;--sub:#97ae9e;--line:#1f3127;--gl:#14532d66;--redbg:#2a1416;--amb:#2a2312;--ambl:#5c4a12;--sh:0 1px 2px #0006,0 8px 24px #0005;color-scheme:dark}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--g2)}button{font:inherit;cursor:pointer;color:inherit}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border-bottom:1px solid var(--line)}
+header img{width:36px;height:36px;border-radius:11px;box-shadow:0 4px 12px #16a34a40}header b{font-size:18px;letter-spacing:-.2px;display:block;line-height:1.1}header small{font-size:12px;color:var(--sub)}
+header .sp{flex:1}.ib{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}.ib svg{width:20px;height:20px}
+.pill{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--gl);color:var(--g2)}.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.shell{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:20px}
+main{width:100%;max-width:780px;margin:0 auto;padding:14px 16px 150px}
+#side{display:none}
+@media (min-width:1040px){.shell{grid-template-columns:300px 1fr}#side{display:block;position:sticky;top:70px;height:calc(100vh - 90px);overflow:auto;padding:16px 0 16px 16px}#side .card{margin:0}#chatsBtn{display:none}}
+.note{display:flex;gap:10px;align-items:flex-start;background:var(--amb);border:1px solid var(--ambl);border-radius:16px;padding:10px 12px;font-size:13px;color:var(--ink);margin-bottom:12px}.note button{margin-left:auto;background:none;border:0;color:var(--sub);font-size:18px;line-height:1;padding:0 2px}
+.hero{border-radius:28px;padding:22px 20px 18px;background:radial-gradient(120% 140% at 100% 0%,#facc1555,transparent 55%),linear-gradient(140deg,#14532d,#0f2a1c 70%);color:#ecfdf5;box-shadow:var(--sh);position:relative;overflow:hidden}
+.hero h1{font-size:26px;line-height:1.2;margin:0 0 4px;letter-spacing:-.4px}.hero p{margin:0;opacity:.8;font-size:14.5px}
+.hero::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 40% 40%,#fef9c3,#facc15);opacity:.18}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.tile{border:0;border-radius:18px;padding:12px 8px;background:#ffffff14;color:#ecfdf5;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;transition:.2s}.tile:hover{background:#ffffff26;transform:translateY(-2px)}.tile span{font-size:22px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:#ffffff1f}.tile.sos span{background:#ef444455}
+@media (max-width:480px){header small{display:none}.tiles{gap:8px}.tile{padding:10px 4px;font-size:11.5px}.tile span{width:40px;height:40px;font-size:20px}}@media (max-width:340px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.sect{font-size:13px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:.6px;margin:20px 4px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chips.row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips.row::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:14px;box-shadow:0 1px 2px #0000000a;transition:.15s;white-space:nowrap}.chip:hover{border-color:var(--g)}.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin:12px 0;box-shadow:var(--sh)}
+.card h2{margin:0 0 6px;font-size:21px;letter-spacing:-.3px}.card h3{margin:16px 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}.card p{margin:6px 0}.card ul{margin:4px 0;padding-left:20px}.card li{margin:4px 0}
+.ico{width:28px;height:28px;border-radius:9px;display:inline-grid;place-items:center;font-size:15px;background:var(--gl);flex:none}
 .sub{color:var(--sub);font-size:14px}
-.red{background:var(--redbg);border:1px solid #dc262655;border-radius:12px;padding:8px 12px}.red h3{color:var(--red);margin-top:4px}
-.amb{background:var(--ambg);border:1px solid #f59e0b55;border-radius:12px;padding:8px 12px;font-size:14px;margin-top:8px}
-.med{display:grid;grid-template-columns:1fr;gap:6px}.med div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.med b{display:block}
-.tag{display:inline-block;background:#16a34a1a;color:var(--g2);border-radius:999px;padding:2px 9px;font-size:12.5px;margin:2px 4px 2px 0}
-.trad{border-left:3px solid var(--lemon);padding-left:10px}.trad .sub{font-size:12.5px}
-.search{display:flex;gap:8px;position:sticky;top:64px;z-index:3;background:var(--bg);padding:6px 0}
-.search input,.chatbar textarea{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;outline:none}
-.search input:focus,.chatbar textarea:focus{border-color:var(--g)}
-.btn{background:var(--g);color:#fff;border:0;border-radius:14px;padding:11px 16px;font-weight:600}.btn.alt{background:transparent;color:var(--g);border:1.5px solid var(--g)}.btn:disabled{opacity:.5}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px}.chip.on{background:var(--g);border-color:var(--g);color:#fff}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav button{background:none;border:0;color:var(--sub);display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px;padding:4px 12px;border-radius:12px}
-nav button svg{width:24px;height:24px}nav button.on{color:var(--g);background:#16a34a14}nav button.sos{color:var(--red)}
-.view{display:none}.view.on{display:block}
-.msg{margin:10px 0;display:flex}.msg.me{justify-content:flex-end}.msg .b{max-width:88%;border-radius:18px;padding:10px 14px}.msg.me .b{background:var(--g);color:#fff;border-bottom-right-radius:6px}.msg.ai .b{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
-.msg .b h4{margin:8px 0 4px;font-size:15px}.msg .b ul{margin:4px 0;padding-left:20px}.msg .b p{margin:6px 0}
-.chatbar{position:fixed;left:0;right:0;bottom:62px;z-index:5;background:linear-gradient(transparent,var(--bg) 30%);padding:14px 14px 8px}
-.chatbar .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}.chatbar textarea{resize:none;height:48px;max-height:140px}
-.ai-box{background:linear-gradient(135deg,#16a34a14,#facc1522);border:1px dashed var(--g);border-radius:16px;padding:12px 14px;margin:10px 0}
-.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--g));transition:width .3s}
-.sosgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.sosgrid a{display:block;text-decoration:none;background:var(--redbg);border:1px solid #dc262644;border-radius:16px;padding:12px;color:var(--ink)}.sosgrid b{font-size:24px;color:var(--red);display:block}
-details{border-top:1px solid var(--line);padding:8px 0}details summary{cursor:pointer;font-weight:600}details .lt{white-space:pre-wrap;font-size:14px;color:var(--ink);margin-top:6px}
-.hint{color:var(--sub);font-size:13px;text-align:center;margin:8px 0}
-.foot{text-align:center;color:var(--sub);font-size:12.5px;margin:24px 0}
-.tools{display:flex;gap:8px;margin:2px 0 6px}.ci{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;cursor:pointer}.ci.on{border-color:var(--g)}.ci span{flex:1;min-width:0}.ci b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}.ci small{color:var(--sub);font-size:12px}.ci button{background:none;border:0;font-size:16px}
-.dots::after{content:"…";animation:d 1s infinite}@keyframes d{50%{opacity:.2}}
+.red{background:var(--redbg);border:1px solid #ef444440;border-radius:16px;padding:10px 14px;margin:10px 0}.red h3{color:var(--red);margin:4px 0 6px}
+.amb{background:var(--amb);border:1px solid var(--ambl);border-radius:14px;padding:9px 12px;font-size:13.5px;margin-top:10px}
+.med{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}.med>div{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--bg2)}.med b{display:block;font-size:14.5px}.med .dose{display:inline-block;margin:4px 0 2px;font-size:13px;font-weight:600;color:var(--g2)}
+.tag{display:inline-block;background:var(--gl);color:var(--g2);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;margin:2px 4px 2px 0}
+.trad{border-left:3px solid var(--lemon);padding-left:12px;margin-top:6px}.trad .sub{font-size:12.5px}
+.diet{display:grid;grid-template-columns:1fr 1fr;gap:8px}.diet div{border-radius:14px;padding:10px 12px;font-size:14px}.diet .y{background:#22c55e14;border:1px solid #22c55e33}.diet .n{background:#ef444412;border:1px solid #ef444430}.diet b{display:block;margin-bottom:2px}
+@media (max-width:520px){.diet{grid-template-columns:1fr}}
+details.acc{border-top:1px solid var(--line);padding:4px 0}details.acc>summary{list-style:none;cursor:pointer;padding:8px 0;font-weight:600;display:flex;align-items:center;gap:8px}details.acc>summary::-webkit-details-marker{display:none}details.acc>summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--sub);border-bottom:2px solid var(--sub);transform:rotate(45deg);transition:.2s}details.acc[open]>summary::after{transform:rotate(-135deg)}
+details .lt{white-space:pre-wrap;font-size:14px;margin:2px 0 8px;color:var(--ink)}
+.searchbox{position:sticky;top:66px;z-index:5;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 6px 6px 14px;box-shadow:var(--sh);margin:6px 0 10px}.searchbox svg{width:20px;height:20px;color:var(--sub);flex:none}
+.searchbox input{flex:1;width:0;border:0;background:none;outline:0;font:inherit;color:var(--ink);padding:8px 0;min-width:0}
+.btn{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border:0;border-radius:14px;padding:10px 16px;font-weight:700;box-shadow:0 4px 12px #16a34a40}.btn.alt{background:var(--card);color:var(--g2);border:1px solid var(--g);box-shadow:none}
+.view{display:none;animation:in .25s ease}.view.on{display:block}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.msg{margin:14px 0;display:flex;gap:8px;align-items:flex-end}.msg.me{justify-content:flex-end}.msg .b{max-width:86%;border-radius:20px;padding:11px 15px;animation:in .25s ease}
+.msg.me .b{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;border-bottom-right-radius:6px;box-shadow:0 4px 14px #16a34a33}
+.msg.ai::before{content:"";flex:none;width:30px;height:30px;border-radius:10px;background:url(../img/icon.svg) center/cover;box-shadow:0 2px 8px #16a34a33}
+.msg.ai .b{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px;box-shadow:var(--sh)}
+.msg .b h4{margin:10px 0 4px;font-size:15px}.msg .b ul{margin:4px 0;padding-left:20px}.msg .b p{margin:6px 0}.msg .b hr{border:0;border-top:1px solid var(--line);margin:12px 0}
+.typing{display:inline-flex;gap:4px;padding:4px 2px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--sub);animation:bl 1.2s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}@keyframes bl{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.chatbar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:15;padding:10px 14px;background:linear-gradient(transparent,var(--bg) 35%)}
+@media (min-width:1040px){.chatbar{left:316px}}
+.chatbar .in{max-width:780px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px 6px 6px 16px;box-shadow:var(--sh)}
+.chatbar textarea{flex:1;border:0;outline:0;background:none;resize:none;font:inherit;color:var(--ink);padding:9px 0;max-height:140px;height:42px}
+.send{width:42px;height:42px;border-radius:16px;border:0;background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;display:grid;place-items:center;flex:none}.send svg{width:20px;height:20px}
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom));z-index:16;display:flex;gap:4px;padding:6px;border-radius:22px;background:color-mix(in srgb,var(--card) 86%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 10px 30px #0f1f1526;width:min(440px,calc(100% - 20px))}
+nav button{flex:1;background:none;border:0;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;font-weight:600;padding:7px 4px;border-radius:16px;transition:.2s}nav button svg{width:22px;height:22px}
+nav button.on{color:var(--g2);background:var(--gl)}nav button.sos{color:var(--red)}nav button.sos.on{background:#ef44441a}
+.sosgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.sosgrid a{display:block;text-decoration:none;background:var(--card);border:1px solid #ef444433;border-radius:18px;padding:12px 14px;color:var(--ink);box-shadow:var(--sh)}.sosgrid b{font-size:22px;color:var(--red);display:block;letter-spacing:-.3px}
+.ci{display:flex;align-items:center;gap:8px;border-radius:14px;padding:9px 10px;margin:4px 0;cursor:pointer;transition:.15s}.ci:hover{background:var(--bg2)}.ci.on{background:var(--gl)}.ci span{flex:1;min-width:0}.ci b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:14.5px}.ci small{color:var(--sub);font-size:12px}.ci button{background:none;border:0;opacity:.45}.ci button:hover{opacity:1}
+.drawer{position:fixed;inset:0;z-index:30;background:#0008;display:none}.drawer.open{display:block}.drawer .panel{position:absolute;left:0;top:0;bottom:0;width:min(320px,86vw);background:var(--bg);padding:16px;overflow:auto;animation:sl .25s ease}@keyframes sl{from{transform:translateX(-100%)}}
+.hint{color:var(--sub);font-size:13px;text-align:center;margin:10px 0}
+.foot{text-align:center;color:var(--sub);font-size:12.5px;margin:28px 0}
+.ai-box{display:flex;align-items:center;gap:10px;border-radius:16px;padding:10px 14px;margin:12px 0;background:var(--card);border:1px solid var(--line);font-size:14px}
+.dots::after{content:"…";animation:bl 1s infinite}
 </style>
 </head>
 <body>
-<header><img src="../img/icon.svg" alt=""><div><b>Zestcare</b><small>Your pocket health guide</small></div><span class="sp"></span><span class="pill" id="aiPill">AI off</span></header>
+<header><button class="ib" id="chatsBtn" aria-label="Chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><img src="../img/icon.svg" alt=""><div><b>Zestcare</b><small>Your pocket health guide</small></div><span class="sp"></span><span class="pill" id="aiPill">AI off</span><button class="ib" id="newBtn" aria-label="New chat" title="New chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button></header>
+<div class="shell"><aside id="side"></aside>
 <main>
-  <div class="note" id="disc"><span>⚕️</span><span>Zestcare gives general health information, not a diagnosis. For prescriptions, children, pregnancy, long-term illness or anything serious, see a doctor. In an emergency call <b>108 / 112</b>.</span><button onclick="this.parentNode.remove();localStorage.zcDisc=1" aria-label="Close">×</button></div>
+  <div class="note" id="disc"><span>⚕️</span><span>General health information, not a diagnosis. For anything serious, children or pregnancy, see a doctor. Emergency: <b>108 / 112</b>.</span><button onclick="this.parentNode.remove();localStorage.zcDisc=1" aria-label="Close">×</button></div>
 
   <section class="view on" id="v-ask">
-    <div class="card"><h2>Hi! How can I help? 🍋</h2><p class="sub">Ask about a medicine (“What is Dolo 650?”) or describe how you feel (“fever and body ache since yesterday”).</p>
-      <div class="chips" id="askChips"></div></div>
+    <div id="welcome">
+      <div class="hero"><h1 id="greet">Hello 👋</h1><p>How are you feeling today? Ask about a medicine or describe your symptoms.</p>
+        <div class="tiles"><button class="tile" data-go="sym"><span>🩺</span>Symptoms</button><button class="tile" data-go="med"><span>💊</span>Medicines</button><button class="tile" data-ask="Healthy diet tips for me"><span>🥗</span>Diet</button><button class="tile sos" data-go="sos"><span>🚨</span>SOS</button></div></div>
+      <div class="sect">Try asking</div>
+      <div class="chips" id="askChips"></div>
+    </div>
     <div class="ai-box" id="aiBox"></div>
     <div id="chat"></div>
   </section>
 
   <section class="view" id="v-med">
-    <div class="search"><input id="medQ" placeholder="Search a medicine — e.g. Dolo 650, ibuprofen, Pan 40" autocomplete="off" enterkeyhint="search"><button class="btn" id="medGo">Search</button></div>
-    <div class="chips" id="medChips"></div>
+    <div class="searchbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="medQ" list="medList" placeholder="Search any medicine — Dolo 650, Pan 40, metformin…" autocomplete="off" enterkeyhint="search"><button class="btn" id="medGo">Search</button></div><datalist id="medList"></datalist>
+    <div class="sect">Popular</div><div class="chips row" id="medChips"></div>
     <div id="medOut"></div>
   </section>
 
   <section class="view" id="v-sym">
     <div class="card"><h2>Check your symptoms</h2><p class="sub">Tap what you feel, or type it. You'll get self-care, common over-the-counter medicines with doses, diet, Ayurveda and homeopathy options, and warning signs.</p>
-      <div class="search" style="position:static"><input id="symQ" placeholder="e.g. burning in chest after food" enterkeyhint="search"><button class="btn" id="symGo">Check</button></div>
+      <div class="searchbox" style="position:static;box-shadow:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="symQ" placeholder="Describe it, e.g. burning in chest after food" enterkeyhint="search"><button class="btn" id="symGo">Check</button></div>
       <div class="chips" id="symChips"></div></div>
     <div id="symOut"></div>
   </section>
@@ -85,9 +110,10 @@ details{border-top:1px solid var(--line);padding:8px 0}details summary{cursor:po
     <div id="firstAid"></div>
   </section>
   <div class="foot">Made by Abhiram Upadrashta · <a href="https://zestaro.foo.ng/" target="_blank" rel="noopener">Powered by Mr Zestaro &amp; Co</a> · Medicine labels from openFDA · Summaries from Wikipedia</div>
-</main>
+</main></div>
+<div class="drawer" id="drawer"><div class="panel" id="drawerPanel"></div></div>
 
-<div class="chatbar" id="chatbar"><div class="in"><textarea id="q" placeholder="Ask Zestcare…" rows="1"></textarea><button class="btn" id="send">Ask</button></div></div>
+<div class="chatbar" id="chatbar"><div class="in"><textarea id="q" placeholder="Ask about a medicine or symptom…" rows="1"></textarea><button class="send" id="send" aria-label="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></div>
 
 <nav>
   <button data-v="ask" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Ask</button>

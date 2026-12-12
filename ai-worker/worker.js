@@ -15,7 +15,7 @@ export default {
       .map(m => ({ role: m.role, content: m.content.slice(0, m.role === "system" ? 9000 : 2000) }));
     if (!messages.some(m => m.role === "user")) return new Response("Bad request", { status: 400, headers: cors });
     try {
-      const stream = await env.AI.run(env.MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast", { messages, stream: true, max_tokens: 700, temperature: 0.3 });
+      const stream = await env.AI.run(env.MODEL || "@cf/meta/llama-3.1-8b-instruct-fast", { messages, stream: true, max_tokens: 700, temperature: 0.3 });
       return new Response(stream, { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-store" } });
     } catch (e) {
       return new Response(JSON.stringify({ error: "The AI is busy right now (daily free limit may be used up). Please try again later." }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });

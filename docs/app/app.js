@@ -17,15 +17,14 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.da
 // ---------- condition card
 function condHTML(c) {
   const li = a => a && a.length ? `<ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  return `<div class="card"><h2>${esc(c.n)}</h2><p>${esc(c.about)}</p>
+  const acc = (ico, t, body, open) => `<details class="acc" ${open ? "open" : ""}><summary><span class="ico">${ico}</span>${t}</summary>${body}</details>`;
+  return `<div class="card"><h2>${esc(c.n)}</h2><p class="sub">${esc(c.about)}</p>
   <div class="red"><h3>⚠️ See a doctor urgently if</h3>${li(c.red)}</div>
-  <h3>🏠 Self-care</h3>${li(c.self)}
-  <h3>💊 Common over-the-counter medicines (adults)</h3>${c.otc.length ? `<div class="med">${c.otc.map(m => `<div><b>${esc(m.g)}</b>${esc(m.d)}${m.w ? `<div class="sub">${esc(m.w)}</div>` : ""}</div>`).join("")}</div>` : `<p class="sub">No safe self-medication — this needs a doctor's prescription.</p>`}
-  ${c.warn ? `<div class="amb">⚠️ ${esc(c.warn)}</div>` : ""}
-  <div class="amb">Check the label, your allergies and other medicines. Children, pregnancy, breastfeeding, elderly, kidney/liver disease: ask a doctor or pharmacist first.</div>
-  <h3>🥗 Diet</h3><p><b>Eat:</b> ${esc(c.eat.join(" · "))}</p><p><b>Avoid:</b> ${esc(c.avoid.join(" · "))}</p>
-  <div class="trad"><h3>🌿 Ayurveda</h3>${li(c.ay)}<p class="sub">${esc(window.ZC_AY_NOTE)}</p></div>
-  <div class="trad"><h3>💧 Homeopathy</h3>${li(c.ho)}<p class="sub">${esc(window.ZC_HO_NOTE)}</p></div></div>`;
+  ${acc("🏠", "Self-care", li(c.self), true)}
+  ${acc("💊", "Medicines you can buy (adults)", (c.otc.length ? `<div class="med">${c.otc.map(m => `<div><b>${esc(m.g)}</b><span class="dose">${esc(m.d)}</span>${m.w ? `<div class="sub" style="font-size:13px">${esc(m.w)}</div>` : ""}</div>`).join("")}</div>` : `<p class="sub">No safe self-medication — this needs a doctor's prescription.</p>`) + (c.warn ? `<div class="amb">⚠️ ${esc(c.warn)}</div>` : "") + `<div class="amb">Check the label, allergies and other medicines. Children, pregnancy, elderly, kidney/liver disease: ask a doctor or pharmacist first.</div>`, true)}
+  ${acc("🥗", "Diet", `<div class="diet"><div class="y"><b>✅ Eat</b>${esc(c.eat.join(" · "))}</div><div class="n"><b>🚫 Avoid</b>${esc(c.avoid.join(" · "))}</div></div>`, true)}
+  ${acc("🌿", "Ayurveda", `<div class="trad">${li(c.ay)}<p class="sub">${esc(window.ZC_AY_NOTE)}</p></div>`)}
+  ${acc("💧", "Homeopathy", `<div class="trad">${li(c.ho)}<p class="sub">${esc(window.ZC_HO_NOTE)}</p></div>`)}</div>`;
 }
 function matchConds(text, n = 3) {
   const t = " " + norm(text) + " ";
@@ -80,7 +79,7 @@ async function medInfo(q) {
 }
 function medHTML(m) {
   const L = m.label, cls = L?.openfda?.pharm_class_epc?.[0];
-  const secs = L ? SECS.filter(([k]) => L[k]?.[0]).map(([k, t], i) => { const x = L[k][0].replace(/^\s*[A-Z0-9 &]+:?\s/, ""); return `<details ${i < 3 ? "open" : ""}><summary>${t}</summary><div class="lt">${esc(x.length > 1800 ? x.slice(0, 1800) + "…" : x)}</div></details>`; }).join("") : "";
+  const secs = L ? SECS.filter(([k]) => L[k]?.[0]).map(([k, t], i) => { const x = L[k][0].replace(/^\s*[A-Z0-9 &]+:?\s/, ""); return `<details class="acc" ${i < 2 ? "open" : ""}><summary>${t}</summary><div class="lt">${esc(x.length > 1800 ? x.slice(0, 1800) + "…" : x)}</div></details>`; }).join("") : "";
   return `<div class="card"><h2>${esc((m.brand || m.main).replace(/\b./g, c => c.toUpperCase()))}</h2>
    ${m.brand ? `<p>Contains: <b>${esc(m.generic)}</b></p>` : ""}
    ${cls ? `<span class="tag">${esc(cls)}</span>` : ""}${m.parts.length > 1 ? m.parts.map(p => `<span class="tag" style="cursor:pointer" onclick="zcMed('${esc(p)}')">${esc(p)} →</span>`).join("") : ""}
@@ -102,8 +101,9 @@ $("#medChips").onclick = e => { if (e.target.matches(".chip")) { $("#medQ").valu
 // ---------- symptoms
 const SYMS = ["fever", "cold", "cough", "sore throat", "headache", "body ache", "acidity", "gas", "loose motions", "vomiting", "constipation", "back pain", "joint pain", "period pain", "burning urine", "rash", "itching", "toothache", "red eyes", "can't sleep", "stress", "weakness"];
 const on = new Set();
-$("#symChips").innerHTML = SYMS.map(s => `<button class="chip">${s}</button>`).join("");
-$("#symChips").onclick = e => { if (!e.target.matches(".chip")) return; const s = e.target.textContent; on.has(s) ? on.delete(s) : on.add(s); e.target.classList.toggle("on"); runSym(); };
+const EMO = { fever: "🌡️", cold: "🤧", cough: "😷", "sore throat": "🗣️", headache: "🤕", "body ache": "💪", acidity: "🔥", gas: "🎈", "loose motions": "🚽", vomiting: "🤢", constipation: "🧱", "back pain": "🦴", "joint pain": "🦵", "period pain": "🩸", "burning urine": "💧", rash: "🔴", itching: "🖐️", toothache: "🦷", "red eyes": "👁️", "can't sleep": "😴", stress: "😟", weakness: "🥱" };
+$("#symChips").innerHTML = SYMS.map(s => `<button class="chip" data-s="${s}">${EMO[s] || ""} ${s}</button>`).join("");
+$("#symChips").onclick = e => { if (!e.target.matches(".chip")) return; const s = e.target.dataset.s; on.has(s) ? on.delete(s) : on.add(s); e.target.classList.toggle("on"); runSym(); };
 function runSym() {
   const text = [...on, $("#symQ").value].join(" "); if (!text.trim()) { $("#symOut").innerHTML = ""; return; }
   const em = emergency(text), cs = matchConds(text);
@@ -120,7 +120,7 @@ const FA = [["❤️ CPR (adult not breathing)", "Call 108/112. Push hard and fa
  ["🌡️ High fever in a child", "Paracetamol syrup by weight (15 mg/kg), light clothes, fluids. Hospital for babies under 3 months, fits, drowsiness, rash or breathing trouble."],
  ["☀️ Heat stroke", "Move to shade, cool with water and fan, ice packs in armpits/groin, call 108."],
  ["🤕 Head injury", "Hospital if they were knocked out, vomit, are confused, drowsy, have a severe headache or bleeding from ear/nose."]];
-$("#firstAid").innerHTML = `<div class="card"><h2>First aid</h2>${FA.map(([t, x]) => `<details><summary>${t}</summary><div class="lt">${x}</div></details>`).join("")}</div>`;
+$("#firstAid").innerHTML = `<div class="card"><h2>First aid</h2>${FA.map(([t, x]) => `<details class="acc"><summary>${t}</summary><div class="lt">${x}</div></details>`).join("")}</div>`;
 
 // ---------- chat
 const chat = $("#chat");
@@ -133,29 +133,37 @@ function persist() {
   cur.at = Date.now(); if (!cur.title || cur.title === "New chat") cur.title = (cur.m.find(x => x.r === "me")?.t || "Chat").slice(0, 48);
   if (!chats.includes(cur)) chats.unshift(cur); chats.sort((a, b) => b.at - a.at); saveChats(); drawList();
 }
-function openChat(c) { cur = c; chat.innerHTML = cur.m.map(x => `<div class="msg ${x.r}"><div class="b">${x.h}</div></div>`).join(""); $("#drawer").hidden = true; chat.lastElementChild?.scrollIntoView({ block: "end" }); }
+function openChat(c) { cur = c; $("#welcome").style.display = c.m.length ? "none" : ""; chat.innerHTML = cur.m.map(x => `<div class="msg ${x.r}"><div class="b">${x.h}</div></div>`).join(""); chat.lastElementChild?.scrollIntoView({ block: "end" }); }
 function newChat(focus) { openChat({ id: Date.now().toString(36), title: "New chat", at: Date.now(), m: [] }); if (focus === true) $("#q").focus(); }
 const ago = t => { const s = (Date.now() - t) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : new Date(t).toLocaleDateString(); };
 function drawList() {
   const l = $("#chatList"); if (!l) return;
   l.innerHTML = chats.length ? chats.map(c => `<div class="ci${c === cur ? " on" : ""}" data-id="${c.id}"><span><b>${esc(c.title)}</b><small>${ago(c.at)} · ${c.m.length} messages</small></span><button data-del="${c.id}" aria-label="Delete">🗑</button></div>`).join("") : `<p class="sub">No saved chats yet.</p>`;
 }
-$("#v-ask").insertAdjacentHTML("afterbegin", `<div class="tools"><button class="chip" id="chatsBtn">☰ Chats</button><button class="chip" id="newBtn">＋ New chat</button></div>
-<div class="card" id="drawer" hidden><h3 style="margin-top:0">Your chats</h3><p class="sub">🔒 Saved only in this browser on this device. They're never uploaded — nobody else, on any other computer, phone or network, can see them.</p><div id="chatList"></div>
-<div class="chips" style="margin-top:12px"><button class="chip" id="clearAll">Delete all chats</button><button class="chip" id="aiOff">Turn AI off</button></div></div>`);
-$("#chatsBtn").onclick = () => { $("#drawer").hidden = !$("#drawer").hidden; drawList(); };
+const PANEL = `<div class="card"><div style="display:flex;align-items:center;gap:8px"><h3 style="margin:0;flex:1">Your chats</h3><button class="btn" id="newBtn2" style="padding:8px 12px">＋ New</button></div>
+<p class="sub" style="font-size:12.5px">🔒 Saved only in this browser on this device — never uploaded. Nobody on another device or network can see them.</p><div id="chatList"></div>
+<div class="chips" style="margin-top:10px"><button class="chip" id="clearAll">Delete all chats</button><button class="chip" id="aiOff">Turn AI off</button></div></div>`;
+const wide = matchMedia("(min-width:1040px)");
+function mountPanel() { (wide.matches ? $("#side") : $("#drawerPanel")).innerHTML = PANEL; (wide.matches ? $("#drawerPanel") : $("#side")).innerHTML = ""; wirePanel(); drawList(); }
+$("#chatsBtn").onclick = () => { $("#drawer").classList.add("open"); drawList(); };
+$("#drawer").onclick = e => { if (e.target.id === "drawer") $("#drawer").classList.remove("open"); };
 $("#newBtn").onclick = () => newChat(true);
-$("#chatList").onclick = e => {
+function wirePanel() {
+  $("#newBtn2").onclick = () => { newChat(true); $("#drawer").classList.remove("open"); };
+  $("#clearAll").onclick = () => { if (confirm("Delete all your saved chats on this device?")) { chats = []; saveChats(); newChat(); drawList(); } };
+  $("#aiOff").onclick = () => { localStorage.zcAiOff = "1"; AI.on = false; aiBox(); };
+}
+document.addEventListener("click", e => { if (!e.target.closest("#chatList")) return;
   const d = e.target.closest("[data-del]"); if (d) { chats = chats.filter(c => c.id !== d.dataset.del); saveChats(); if (cur.id === d.dataset.del) newChat(); drawList(); return; }
-  const c = chats.find(x => x.id === e.target.closest(".ci")?.dataset.id); if (c) openChat(c);
-};
-$("#clearAll").onclick = () => { if (confirm("Delete all your saved chats on this device?")) { chats = []; saveChats(); newChat(); drawList(); } };
-$("#aiOff").onclick = () => { localStorage.zcAiOff = "1"; AI.on = false; aiBox(); };
+  const c = chats.find(x => x.id === e.target.closest(".ci")?.dataset.id); if (c) { openChat(c); $("#drawer").classList.remove("open"); show("ask"); }
+});
+wide.addEventListener("change", mountPanel);
 const ASK = ["Fever and body ache since yesterday", "What is Dolo 650?", "Acidity after dinner", "Diet for diabetes", "Home remedy for cough", "Pan 40 side effects"];
 $("#askChips").innerHTML = ASK.map(x => `<button class="chip">${x}</button>`).join("");
 $("#askChips").onclick = e => { if (e.target.matches(".chip")) { $("#q").value = e.target.textContent; send(); } };
 function add(who, html, text) {
   const d = document.createElement("div"); d.className = "msg " + who; d.innerHTML = `<div class="b">${html}</div>`; chat.appendChild(d); d.scrollIntoView({ behavior: "smooth", block: "end" });
+  $("#welcome").style.display = "none";
   const rec = { r: who, h: html, t: text ?? d.innerText.slice(0, 1500) }; cur.m.push(rec); persist(); d.firstChild.rec = rec; return d.firstChild;
 }
 function md(t) {
@@ -198,8 +206,8 @@ For symptoms give: possible common causes (say it is not a diagnosis), self-care
 For medicines give: what it is, uses, usual adult dose, side effects, who should avoid it, interactions.
 Rules: never prescribe antibiotics, steroids, sleeping pills, opioids or other prescription-only medicines — say a doctor must decide. Ask about age, pregnancy, allergies and other illnesses when it matters. For emergencies tell them to call 108/112. Prefer the doses in the REFERENCE below; never invent unusual doses. If unsure, say so.`;
 function aiBox() {
-  $("#aiBox").innerHTML = !AI.url ? `<b>🤖 AI assistant</b> <span class="sub">— coming soon. The medicine and symptom guides work now.</span>`
-    : AI.on ? `<b>🤖 AI assistant is on</b> <span class="sub">— ask anything in your own words. Nothing is downloaded to your device; your chat history stays only in this browser.</span>`
+  $("#aiBox").innerHTML = !AI.url ? `<span class="ico">🤖</span><span><b>AI assistant — coming soon</b><br><span class="sub" style="font-size:13px">Medicines, symptoms and SOS work right now.</span></span>`
+    : AI.on ? `<span class="ico">🤖</span><span><b>AI assistant is on</b><br><span class="sub" style="font-size:13px">Ask anything in your own words. Chats stay only in this browser.</span></span>`
     : `<b>🤖 AI assistant is off</b> <button class="chip" id="aiOn">Turn on</button>`;
   $("#aiOn") && ($("#aiOn").onclick = () => { localStorage.removeItem("zcAiOff"); AI.on = true; aiBox(); });
   $("#aiPill").textContent = AI.engine ? "AI on" : "AI off";
@@ -209,7 +217,7 @@ async function aiAnswer(q, med, conds) {
   for (const c of conds) ref += `\n[${c.n}] ${c.about} Red flags: ${c.red.join("; ")}. Self-care: ${c.self.join("; ")}. OTC: ${c.otc.map(o => o.g + " " + o.d).join("; ") || "none — needs doctor"}. ${c.warn || ""} Eat: ${c.eat.join(", ")}. Avoid: ${c.avoid.join(", ")}. Ayurveda: ${c.ay.join(", ")}. Homeopathy: ${c.ho.join(", ")}.`;
   if (med) { ref += `\n[Medicine ${med.brand || med.main}] contains ${med.generic}.`; const L = med.label; if (L) for (const k of ["indications_and_usage", "purpose", "dosage_and_administration", "directions", "contraindications", "warnings", "adverse_reactions"]) if (L[k]) ref += ` ${k}: ${L[k][0].slice(0, 500)}`; if (med.wk?.extract) ref += ` Summary: ${med.wk.extract.slice(0, 500)}`; }
   const hist = cur.m.filter(x => x.t && !x.sys).slice(-7, -0 || undefined).map(x => ({ role: x.r === "me" ? "user" : "assistant", content: x.t.slice(0, 1200) }));
-  const box = add("ai", `<span class="dots">Thinking</span>`, "");
+  const box = add("ai", `<span class="typing"><i></i><i></i><i></i></span>`, "");
   const msgs = [{ role: "system", content: SYS + (ref ? "\n\nREFERENCE:" + ref : "") }, ...hist];
   let out = "", err = "";
   try {
@@ -224,8 +232,12 @@ async function aiAnswer(q, med, conds) {
     }
   } catch (e) { err = e.message || String(e); }
   const verified = (med ? medHTML(med).replace('class="card"', 'class=""') : "") + conds.map(c => condHTML(c).replace('class="card"', 'class=""')).join("<hr>");
-  box.innerHTML = (err && !out ? `<p>Sorry — ${esc(err)}</p><p class="sub">Here is the checked guide instead:</p>` : md(out)) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>` + (verified ? `<details><summary>📗 Zestcare checked guide (doses & warnings)</summary>${verified}</details>` : "");
+  box.innerHTML = (err && !out ? `<p>Sorry — ${esc(err)}</p><p class="sub">Here is the checked guide instead:</p>` : md(out)) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>` + (verified ? `<details class="acc"><summary>📗 Zestcare checked guide (doses & warnings)</summary>${verified}</details>` : "");
   box.rec.h = box.innerHTML; box.rec.t = out; persist();
 }
-newChat(); if (chats[0] && Date.now() - chats[0].at < 6 * 3600e3) openChat(chats[0]); drawList();
+mountPanel(); newChat(); if (chats[0] && Date.now() - chats[0].at < 6 * 3600e3) openChat(chats[0]); drawList();
+{ const h = new Date().getHours(); $("#greet").textContent = (h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening") + " 👋"; }
+document.querySelectorAll(".tile").forEach(t => t.onclick = () => { if (t.dataset.go) show(t.dataset.go); else { $("#q").value = t.dataset.ask; send(); } });
+const qa = $("#q"); qa.addEventListener("input", () => { qa.style.height = "42px"; qa.style.height = Math.min(140, qa.scrollHeight) + "px"; });
+$("#medList").innerHTML = Object.keys(BR).filter(k => k.length > 3).map(k => `<option value="${k.replace(/\b./g, c => c.toUpperCase())}">`).join("");
 aiBox();

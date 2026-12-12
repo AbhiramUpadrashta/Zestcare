@@ -201,7 +201,7 @@ const MODELS = [{ id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", label: "Quick", size:
 const SYS = `You are Zestcare, a careful, friendly health assistant (not a doctor). Answer in clear simple English, under 220 words, with short headings and bullet points.
 For symptoms give: possible common causes (say it is not a diagnosis), self-care, common over-the-counter medicines with typical adult doses and key cautions, what to eat and avoid, then optional "Ayurveda (traditional)" and "Homeopathy (no proven benefit beyond placebo)" lines, and "See a doctor if" red flags.
 For medicines give: what it is, uses, usual adult dose, side effects, who should avoid it, interactions.
-Rules: never prescribe antibiotics, steroids, sleeping pills, opioids or other prescription-only medicines — say a doctor must decide. Ask about age, pregnancy, allergies and other illnesses when it matters. For emergencies tell them to call 108/112. Prefer the REFERENCE facts below; if unsure, say so.`;
+Rules: never prescribe antibiotics, steroids, sleeping pills, opioids or other prescription-only medicines — say a doctor must decide. Ask about age, pregnancy, allergies and other illnesses when it matters. For emergencies tell them to call 108/112. Use ONLY the medicine names and doses given in the REFERENCE below — do not invent doses. If the reference has no dose, say "ask a pharmacist for the dose". If unsure, say so.`;
 function aiBox() {
   const gpu = !!navigator.gpu;
   const cached = localStorage.zcModel;
@@ -233,7 +233,8 @@ async function aiAnswer(q, med, conds) {
     const stream = await AI.engine.chat.completions.create({ messages: msgs, stream: true, temperature: 0.3, max_tokens: 600 });
     for await (const ch of stream) { out += ch.choices[0]?.delta?.content || ""; box.innerHTML = md(out); }
   } catch (e) { box.innerHTML = "Sorry, the AI hit an error: " + esc(e.message || e); }
-  box.innerHTML = md(out) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>`;
+  const verified = (med ? medHTML(med).replace('class="card"', 'class=""') : "") + conds.map(c => condHTML(c).replace('class="card"', 'class=""')).join("<hr>");
+  box.innerHTML = md(out) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>` + (verified ? `<details><summary>📗 Zestcare checked guide (doses & warnings)</summary>${verified}</details>` : "");
   box.rec.h = box.innerHTML; box.rec.t = out; persist();
 }
 newChat(); if (chats[0] && Date.now() - chats[0].at < 6 * 3600e3) openChat(chats[0]); drawList();

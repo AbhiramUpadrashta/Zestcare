@@ -12,6 +12,8 @@ jobs:
     environment: { name: github-pages }
     steps:
       - uses: actions/checkout@v5
+      - name: Cache-bust scripts (every deploy loads fresh files)
+        run: sed -i -E "s/(src=\"[a-z]+\.js)\"/\1?v=${GITHUB_SHA::8}\"/g" docs/app/index.html && grep -o 'src="[^"]*"' docs/app/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with: { path: docs }

@@ -188,11 +188,12 @@ async function guessMed(text) {
 async function send() {
   const q = $("#q").value.trim(); if (!q) return; $("#q").value = ""; add("me", esc(q), q);
   const em = emergency(q); if (em.length) add("ai", emHTML(em).replace(/class="card red"/g, 'class="red"'));
-  const conds = matchConds(q, 2);
-  let medName = findMedIn(q); if (!medName && !conds.length && !em.length) medName = await guessMed(q);
+  const conds = matchConds(q, 2), dm = dictFind(q);
+  let medName = dm ? (dm.k === "en" ? dm.x[0] : null) : findMedIn(q); if (!dm && !medName && !conds.length && !em.length) medName = await guessMed(q);
   let med = null; if (medName) med = await medInfo(medName).catch(() => null);
-  if (AI.engine) return aiAnswer(q, med, conds);
-  if (med) add("ai", medHTML(med).replace('class="card"', 'class=""'));
+  if (AI.engine) return aiAnswer(q, med, conds, dm);
+  if (dm && dm.k !== "en") add("ai", entryHTML(dm.k, dm.i));
+  else if (med) add("ai", medHTML(med).replace('class="card"', 'class=""'));
   else if (conds.length) add("ai", `<p class="sub">Possible match — not a diagnosis:</p>` + conds.map(c => condHTML(c).replace('class="card"', 'class=""')).join("<hr>"));
   else if (!em.length) add("ai", `<p>I couldn't find that in my offline guide. Try the <b>Medicines</b> or <b>Symptoms</b> tab, or turn on the <b>AI assistant</b> above for free-form questions.</p>`);
 }
@@ -213,8 +214,9 @@ function aiBox() {
   $("#aiOn") && ($("#aiOn").onclick = () => { localStorage.removeItem("zcAiOff"); AI.on = true; aiBox(); });
   $("#aiPill").textContent = AI.engine ? "AI on" : "AI off";
 }
-async function aiAnswer(q, med, conds) {
+async function aiAnswer(q, med, conds, dm) {
   let ref = "";
+  if (dm) { const x = dm.x; ref += dm.k === "en" ? `\n[Modern medicine ${x[0]}] also known as ${x[1]}; ${x[2]}; used for ${x[3]}; usual adult dose ${x[4]}; cautions: ${x[5]}${x[6] ? "; PRESCRIPTION ONLY" : ""}.` : dm.k === "ay" ? `\n[Ayurveda: ${x[0]}] also called ${x[1]}; traditionally used for ${x[2]}; usually taken as ${x[3]}; cautions: ${x[4]}. This is an Ayurvedic herb/formula, not a modern drug — evidence is limited.` : `\n[Homeopathic remedy: ${x[0]}] made from ${x[1]}; traditionally used for ${x[2]}. Say clearly that reviews find homeopathy works no better than placebo.`; }
   for (const c of conds) ref += `\n[${c.n}] ${c.about} Red flags: ${c.red.join("; ")}. Self-care: ${c.self.join("; ")}. OTC: ${c.otc.map(o => o.g + " " + o.d).join("; ") || "none — needs doctor"}. ${c.warn || ""} Eat: ${c.eat.join(", ")}. Avoid: ${c.avoid.join(", ")}. Ayurveda: ${c.ay.join(", ")}. Homeopathy: ${c.ho.join(", ")}.`;
   if (med) { ref += `\n[Medicine ${med.brand || med.main}] contains ${med.generic}.`; const L = med.label; if (L) for (const k of ["indications_and_usage", "purpose", "dosage_and_administration", "directions", "contraindications", "warnings", "adverse_reactions"]) if (L[k]) ref += ` ${k}: ${L[k][0].slice(0, 500)}`; if (med.wk?.extract) ref += ` Summary: ${med.wk.extract.slice(0, 500)}`; }
   const hist = cur.m.filter(x => x.t && !x.sys).slice(-7, -0 || undefined).map(x => ({ role: x.r === "me" ? "user" : "assistant", content: x.t.slice(0, 1200) }));
@@ -232,7 +234,7 @@ async function aiAnswer(q, med, conds) {
       box.innerHTML = md(out);
     }
   } catch (e) { err = e.message || String(e); }
-  const verified = (med ? medHTML(med).replace('class="card"', 'class=""') : "") + conds.map(c => condHTML(c).replace('class="card"', 'class=""')).join("<hr>");
+  const verified = (dm && dm.k !== "en" ? entryHTML(dm.k, dm.i) : "") + (med ? medHTML(med).replace('class="card"', 'class=""') : "") + conds.map(c => condHTML(c).replace('class="card"', 'class=""')).join("<hr>");
   box.innerHTML = (err && !out ? `<p>Sorry — ${esc(err)}</p><p class="sub">Here is the checked guide instead:</p>` : md(out)) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>` + (verified ? `<details class="acc"><summary>📗 Zestcare checked guide (doses & warnings)</summary>${verified}</details>` : "");
   box.rec.h = box.innerHTML; box.rec.t = out; persist();
 }
@@ -263,13 +265,23 @@ function drawDict() {
 $("#dictSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; dictK = b.dataset.k; $("#dictSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); drawDict(); };
 $("#dictList").onclick = e => { const b = e.target.closest(".dent"); if (b) openEntry(b.dataset.k, +b.dataset.i); };
 function allergyWarn(name) { const al = norm(PROF.allergies || ""); return al && al.split(/[ ,;]+/).some(w => w.length > 3 && norm(name).includes(w)) ? `<div class="red"><h3>⚠️ This may match your allergy: ${esc(PROF.allergies)}</h3></div>` : ""; }
-function openEntry(k, i) {
+function openEntry(k, i) { sheet(entryHTML(k, i)); }
+function entryHTML(k, i) {
   const x = D[k][i], note = `<p class="sub" style="font-size:12.5px">${esc(window.ZC_DICT_NOTE[k])}</p>`;
   let body = "";
   if (k === "en") body = `<dl class="kv"><dt>Also known as</dt><dd>${esc(x[1])}</dd><dt>Type</dt><dd>${esc(x[2])}</dd><dt>Used for</dt><dd>${esc(x[3])}</dd><dt>Usual adult dose</dt><dd><b style="color:var(--g2)">${esc(x[4])}</b></dd><dt>Cautions</dt><dd>${esc(x[5])}</dd></dl>${x[6] ? `<div class="amb">🔴 Prescription only — take exactly as your doctor prescribes.</div>` : ""}<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" data-close onclick="zcMed('${esc(x[0])}')">Official label & side effects</button><button class="btn alt" data-close onclick="zcAskAbout('${esc(x[0])}')">Ask the AI</button></p>`;
   if (k === "ay") body = `<dl class="kv"><dt>Also called</dt><dd>${esc(x[1])}</dd><dt>Traditionally used for</dt><dd>${esc(x[2])}</dd><dt>How it's taken</dt><dd>${esc(x[3])}</dd><dt>Cautions</dt><dd>${esc(x[4])}</dd></dl><p><button class="btn alt" data-close onclick="zcAskAbout('${esc(x[0])} (Ayurveda)')">Ask the AI</button></p>`;
   if (k === "ho") body = `<dl class="kv"><dt>Made from</dt><dd>${esc(x[1])}</dd><dt>Traditionally used for</dt><dd>${esc(x[2])}</dd></dl>`;
-  sheet(`<span class="tag">${ICO[k]} ${SYSN[k]}</span><h2 style="margin:8px 0 4px;font-size:24px">${esc(x[0])}${k === "en" && x[6] ? '<span class="rx">Rx</span>' : ""}</h2>${allergyWarn(x[0] + " " + x[1])}${body}${note}`);
+  return `<span class="tag">${ICO[k]} ${SYSN[k]}</span><h2 style="margin:8px 0 4px;font-size:24px">${esc(x[0])}${k === "en" && x[6] ? '<span class="rx">Rx</span>' : ""}</h2>${allergyWarn(x[0] + " " + x[1])}${body}${note}`;
+}
+// Find a dictionary entry mentioned in free text (name, or any "also known as" name).
+function dictFind(text) {
+  const t = " " + norm(text) + " "; let best = null;
+  for (const k of ["ay", "ho", "en"]) D[k].forEach((x, i) => {
+    const keys = [x[0].split("(")[0], ...(k !== "en" ? [x[0].split(/[ (]/)[0], (x[0].match(/\((.*?)\)/) || [])[1] || ""] : []), ...(x[1] || "").split(/[·,]/)].map(v => norm(v.replace(/\(.*?\)/g, ""))).filter(v => v.length > 3);
+    for (const key of keys) if (t.includes(" " + key + " ") && (!best || key.length > best.len)) best = { k, i, len: key.length, x };
+  });
+  return best;
 }
 drawDict();
 

@@ -1,0 +1,4 @@
+android/*.jks
+android/build
+android/app/build
+.gradle

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Zestcare — your pocket health guide</title>
+<meta name="description" content="Look up any medicine, check symptoms, get self-care, diet, Ayurveda and homeopathy information, and ask a private AI health assistant that runs on your device. Free, by Mr Zestaro & Co.">
+<meta name="theme-color" content="#0f2a1c">
+<link rel="icon" href="../img/icon.svg">
+<link rel="apple-touch-icon" href="../img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f6fbf2;--card:#fff;--ink:#11261a;--sub:#5b6f61;--line:#e2ecdd;--g:#16a34a;--g2:#0f7a37;--lemon:#facc15;--lime:#a3e635;--red:#dc2626;--redbg:#fef2f2;--amber:#b45309;--ambg:#fffbeb;--blue:#2563eb;--r:18px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0b140e;--card:#122019;--ink:#e8f5e9;--sub:#9bb3a2;--line:#1f3428;--redbg:#2a1214;--ambg:#2a2110;color-scheme:dark}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--g)}button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#0f2a1c,#14532d);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+header img{width:34px;height:34px;border-radius:10px}header b{font-size:19px;letter-spacing:.2px}header small{display:block;font-size:12px;opacity:.75;font-weight:400}
+header .sp{flex:1}.pill{background:#ffffff1f;border:1px solid #ffffff33;color:#fff;border-radius:999px;padding:5px 11px;font-size:13px}
+main{max-width:760px;margin:0 auto;padding:12px 14px 110px}
+.note{background:var(--ambg);border:1px solid #f59e0b55;color:var(--ink);border-radius:14px;padding:10px 12px;font-size:13.5px;margin-bottom:12px;display:flex;gap:8px;align-items:flex-start}
+.note button{margin-left:auto;background:none;border:0;color:var(--sub);font-size:18px;line-height:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:10px 0;box-shadow:0 1px 2px #0000000a}
+.card h2{margin:0 0 4px;font-size:20px}.card h3{margin:14px 0 6px;font-size:15px;display:flex;align-items:center;gap:6px}
+.card p{margin:6px 0}.card ul{margin:4px 0;padding-left:20px}.card li{margin:3px 0}
+.sub{color:var(--sub);font-size:14px}
+.red{background:var(--redbg);border:1px solid #dc262655;border-radius:12px;padding:8px 12px}.red h3{color:var(--red);margin-top:4px}
+.amb{background:var(--ambg);border:1px solid #f59e0b55;border-radius:12px;padding:8px 12px;font-size:14px;margin-top:8px}
+.med{display:grid;grid-template-columns:1fr;gap:6px}.med div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.med b{display:block}
+.tag{display:inline-block;background:#16a34a1a;color:var(--g2);border-radius:999px;padding:2px 9px;font-size:12.5px;margin:2px 4px 2px 0}
+.trad{border-left:3px solid var(--lemon);padding-left:10px}.trad .sub{font-size:12.5px}
+.search{display:flex;gap:8px;position:sticky;top:64px;z-index:3;background:var(--bg);padding:6px 0}
+.search input,.chatbar textarea{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;padding:12px 14px;font:inherit;outline:none}
+.search input:focus,.chatbar textarea:focus{border-color:var(--g)}
+.btn{background:var(--g);color:#fff;border:0;border-radius:14px;padding:11px 16px;font-weight:600}.btn.alt{background:transparent;color:var(--g);border:1.5px solid var(--g)}.btn:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:14px}.chip.on{background:var(--g);border-color:var(--g);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;color:var(--sub);display:flex;flex-direction:column;align-items:center;font-size:12px;gap:2px;padding:4px 12px;border-radius:12px}
+nav button svg{width:24px;height:24px}nav button.on{color:var(--g);background:#16a34a14}nav button.sos{color:var(--red)}
+.view{display:none}.view.on{display:block}
+.msg{margin:10px 0;display:flex}.msg.me{justify-content:flex-end}.msg .b{max-width:88%;border-radius:18px;padding:10px 14px}.msg.me .b{background:var(--g);color:#fff;border-bottom-right-radius:6px}.msg.ai .b{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px}
+.msg .b h4{margin:8px 0 4px;font-size:15px}.msg .b ul{margin:4px 0;padding-left:20px}.msg .b p{margin:6px 0}
+.chatbar{position:fixed;left:0;right:0;bottom:62px;z-index:5;background:linear-gradient(transparent,var(--bg) 30%);padding:14px 14px 8px}
+.chatbar .in{max-width:760px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}.chatbar textarea{resize:none;height:48px;max-height:140px}
+.ai-box{background:linear-gradient(135deg,#16a34a14,#facc1522);border:1px dashed var(--g);border-radius:16px;padding:12px 14px;margin:10px 0}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--lime),var(--g));transition:width .3s}
+.sosgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.sosgrid a{display:block;text-decoration:none;background:var(--redbg);border:1px solid #dc262644;border-radius:16px;padding:12px;color:var(--ink)}.sosgrid b{font-size:24px;color:var(--red);display:block}
+details{border-top:1px solid var(--line);padding:8px 0}details summary{cursor:pointer;font-weight:600}details .lt{white-space:pre-wrap;font-size:14px;color:var(--ink);margin-top:6px}
+.hint{color:var(--sub);font-size:13px;text-align:center;margin:8px 0}
+.foot{text-align:center;color:var(--sub);font-size:12.5px;margin:24px 0}
+.dots::after{content:"…";animation:d 1s infinite}@keyframes d{50%{opacity:.2}}
+</style>
+</head>
+<body>
+<header><img src="../img/icon.svg" alt=""><div><b>Zestcare</b><small>Your pocket health guide</small></div><span class="sp"></span><span class="pill" id="aiPill">AI off</span></header>
+<main>
+  <div class="note" id="disc"><span>⚕️</span><span>Zestcare gives general health information, not a diagnosis. For prescriptions, children, pregnancy, long-term illness or anything serious, see a doctor. In an emergency call <b>108 / 112</b>.</span><button onclick="this.parentNode.remove();localStorage.zcDisc=1" aria-label="Close">×</button></div>
+
+  <section class="view on" id="v-ask">
+    <div class="card"><h2>Hi! How can I help? 🍋</h2><p class="sub">Ask about a medicine (“What is Dolo 650?”) or describe how you feel (“fever and body ache since yesterday”).</p>
+      <div class="chips" id="askChips"></div></div>
+    <div class="ai-box" id="aiBox"></div>
+    <div id="chat"></div>
+  </section>
+
+  <section class="view" id="v-med">
+    <div class="search"><input id="medQ" placeholder="Search a medicine — e.g. Dolo 650, ibuprofen, Pan 40" autocomplete="off" enterkeyhint="search"><button class="btn" id="medGo">Search</button></div>
+    <div class="chips" id="medChips"></div>
+    <div id="medOut"></div>
+  </section>
+
+  <section class="view" id="v-sym">
+    <div class="card"><h2>Check your symptoms</h2><p class="sub">Tap what you feel, or type it. You'll get self-care, common over-the-counter medicines with doses, diet, Ayurveda and homeopathy options, and warning signs.</p>
+      <div class="search" style="position:static"><input id="symQ" placeholder="e.g. burning in chest after food" enterkeyhint="search"><button class="btn" id="symGo">Check</button></div>
+      <div class="chips" id="symChips"></div></div>
+    <div id="symOut"></div>
+  </section>
+
+  <section class="view" id="v-sos">
+    <div class="card red"><h3>🚨 Emergency (India)</h3><div class="sosgrid">
+      <a href="tel:108"><b>108</b>Ambulance</a><a href="tel:112"><b>112</b>All emergencies</a>
+      <a href="tel:102"><b>102</b>Mother &amp; child</a><a href="tel:14416"><b>14416</b>Tele-MANAS mental health</a>
+      <a href="tel:18001162117"><b>1800-116-117</b>Poison info (AIIMS)</a><a href="tel:1098"><b>1098</b>Childline</a></div></div>
+    <div id="firstAid"></div>
+  </section>
+  <div class="foot">Made by Abhiram Upadrashta · <a href="https://zestaro.foo.ng/" target="_blank" rel="noopener">Powered by Mr Zestaro &amp; Co</a> · Medicine labels from openFDA · Summaries from Wikipedia</div>
+</main>
+
+<div class="chatbar" id="chatbar"><div class="in"><textarea id="q" placeholder="Ask Zestcare…" rows="1"></textarea><button class="btn" id="send">Ask</button></div></div>
+
+<nav>
+  <button data-v="ask" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/></svg>Ask</button>
+  <button data-v="med"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="8" rx="4" transform="rotate(-35 12 12)"/><path d="M9.5 8.5l5 7"/></svg>Medicines</button>
+  <button data-v="sym"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.4-9-9.5C1.7 7.8 4 4 7.6 4c2 0 3.3 1.1 4.4 2.6C13.1 5.1 14.4 4 16.4 4 20 4 22.3 7.8 21 11.5 19 16.6 12 21 12 21z"/></svg>Symptoms</button>
+  <button data-v="sos" class="sos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>SOS</button>
+</nav>
+<script src="kb.js"></script>
+<script src="brands.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

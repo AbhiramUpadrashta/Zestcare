@@ -349,10 +349,10 @@ setInterval(() => { const n = new Date(), hm = n.toTimeString().slice(0, 5), key
 
 // ---------- settings
 const ST = store.get("zcSet") || {};
-function applySet() { const r = document.documentElement; ST.theme && ST.theme !== "auto" ? r.dataset.theme = ST.theme : delete r.dataset.theme; ST.size === "l" ? r.dataset.size = "l" : delete r.dataset.size; }
+function applySet() { const r = document.documentElement, th = ST.theme || "glass"; th !== "auto" ? r.dataset.theme = th : delete r.dataset.theme; ST.size === "l" ? r.dataset.size = "l" : delete r.dataset.size; }
 function drawSet() {
   const seg = (k, opts) => `<div class="seg" data-s="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${(ST[k] || opts[0][0]) === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
-  $("#settings").innerHTML = `<label class="fld"><span>Theme</span></label>${seg("theme", [["auto", "Auto"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]])}<label class="fld"><span>Text size</span></label>${seg("size", [["n", "Normal"], ["l", "Large"]])}
+  $("#settings").innerHTML = `<label class="fld"><span>Theme</span></label>${seg("theme", [["glass", "💎 Liquid Glass"], ["auto", "Auto"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]])}<label class="fld"><span>Text size</span></label>${seg("size", [["n", "Normal"], ["l", "Large"]])}
   <div class="chips" style="margin-top:12px"><button class="chip" id="wipe">Erase all my data on this device</button></div><p class="sub" style="font-size:12.5px">Zestcare ${"v2"} · Medicine labels: openFDA · Summaries: Wikipedia · AI: Cloudflare Workers AI (free)</p>`;
   $("#settings").querySelectorAll(".seg").forEach(g => g.onclick = e => { const b = e.target.closest("button"); if (!b) return; ST[g.dataset.s] = b.dataset.v; store.set("zcSet", ST); applySet(); drawSet(); });
   $("#wipe").onclick = () => { if (confirm("Erase all chats, profile, reminders, reading progress and settings from this device?")) { ["zcChats", "zcProfile", "zcRem", "zcRead", "zcSet", "zcDisc", "zcAiOff"].forEach(k => localStorage.removeItem(k)); location.reload(); } };

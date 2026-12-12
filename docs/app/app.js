@@ -36,19 +36,31 @@ function emergency(text) { const t = norm(text); return window.ZC_EMERGENCY.filt
 const emHTML = es => es.map(e => `<div class="card red"><h3>🚨 Emergency</h3><p>${esc(e.t)}</p><p><a class="btn" style="text-decoration:none;display:inline-block;background:var(--red)" href="tel:112">Call 112</a> <a class="btn alt" style="text-decoration:none;display:inline-block;border-color:var(--red);color:var(--red)" href="tel:108">Ambulance 108</a></p></div>`).join("");
 
 // ---------- medicines (openFDA + Wikipedia)
+const FORM_RE = /\b(\d+(\.\d+)?\s?(mg|ml|mcg|g|iu|%)|tablets?|tabs?|syrup|suspension|capsules?|caps?|injection|inj|cream|ointment|gel|drops|spray|sustained|extended|modified|controlled|release|delayed|sr|er|xr|xl|cr|mr|ds|forte|plus|ip|bp|usp|hydrochloride|hcl|sodium|potassium|calcium|magnesium|maleate|besylate|besilate|succinate|tartrate|citrate|sulfate|sulphate|phosphate|acetate|mesylate|fumarate|bromide|dihydrate|monohydrate|trihydrate)\b/g;
+const cleanName = s => norm(s).replace(/[:?.,!]/g, " ").replace(FORM_RE, " ").replace(/\s+/g, " ").trim();
 function resolveMed(q) {
-  const n = norm(q).replace(/\b(\d+\s?(mg|ml|mcg|g))\b/g, "").replace(/\b(tablet|tablets|tab|syrup|capsule|cap|injection|cream|gel|drops)\b/g, "").trim();
+  const n = cleanName(q);
   const keys = [n, n.replace(/\s?\d+$/, "").trim(), n.split(" ")[0]];
   for (const k of keys) if (BR[k]) return { brand: q, generic: BR[k] };
   return { brand: null, generic: n };
 }
+const FDA_CACHE = JSON.parse(sessionStorage.zcFda || "{}");
 async function fda(name) {
   name = US[name] ?? name; if (!name) return null;
-  const f = ["openfda.generic_name", "openfda.brand_name", "openfda.substance_name"];
-  for (const k of f) {
-    try { const r = await fetch(`https://api.fda.gov/drug/label.json?search=${k}:"${encodeURIComponent(name)}"&limit=1`); if (r.ok) { const j = await r.json(); if (j.results?.[0]) return j.results[0]; } } catch {}
-  }
-  return null;
+  if (name in FDA_CACHE) return FDA_CACHE[name];
+  const e = encodeURIComponent(`"${name}"`);
+  let best = null;
+  try {
+    const r = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:${e}+openfda.brand_name:${e}+openfda.substance_name:${e}&limit=20`);
+    if (r.ok) {
+      const N = name.toUpperCase(), score = x => { const g = (x.openfda?.generic_name?.[0] || "").toUpperCase(); const parts = g.split(/,| AND /).length;
+        return (g === N || g.startsWith(N + " ") ? 50 : 0) + (g.includes(N) ? 20 : 0) - parts * 8 + (x.indications_and_usage || x.purpose ? 5 : 0) + (x.adverse_reactions ? 3 : 0); };
+      best = (await r.json()).results.sort((a, b) => score(b) - score(a))[0] || null;
+    }
+  } catch {}
+  const slim = best && Object.fromEntries(Object.entries(best).filter(([k]) => k === "openfda" || SECS.some(([s]) => s === k)).map(([k, v]) => [k, k === "openfda" ? { generic_name: v.generic_name, pharm_class_epc: v.pharm_class_epc } : [String(v[0]).slice(0, 2400)]]));
+  FDA_CACHE[name] = slim; try { sessionStorage.zcFda = JSON.stringify(FDA_CACHE); } catch {}
+  return slim;
 }
 async function wiki(name) {
   try {
@@ -69,7 +81,7 @@ async function medInfo(q) {
 function medHTML(m) {
   const L = m.label, cls = L?.openfda?.pharm_class_epc?.[0];
   const secs = L ? SECS.filter(([k]) => L[k]?.[0]).map(([k, t], i) => { const x = L[k][0].replace(/^\s*[A-Z0-9 &]+:?\s/, ""); return `<details ${i < 3 ? "open" : ""}><summary>${t}</summary><div class="lt">${esc(x.length > 1800 ? x.slice(0, 1800) + "…" : x)}</div></details>`; }).join("") : "";
-  return `<div class="card"><h2>${esc(m.brand || m.main.replace(/^./, c => c.toUpperCase()))}</h2>
+  return `<div class="card"><h2>${esc((m.brand || m.main).replace(/\b./g, c => c.toUpperCase()))}</h2>
    ${m.brand ? `<p>Contains: <b>${esc(m.generic)}</b></p>` : ""}
    ${cls ? `<span class="tag">${esc(cls)}</span>` : ""}${m.parts.length > 1 ? m.parts.map(p => `<span class="tag" style="cursor:pointer" onclick="zcMed('${esc(p)}')">${esc(p)} →</span>`).join("") : ""}
    ${m.wk?.extract ? `<h3>About</h3>${m.wk.thumbnail ? `<img src="${esc(m.wk.thumbnail.source)}" alt="" style="float:right;max-width:90px;border-radius:10px;margin:0 0 6px 10px">` : ""}<p>${esc(m.wk.extract)}</p><p class="sub"><a href="${esc(m.wk.content_urls?.desktop?.page)}" target="_blank" rel="noopener">Wikipedia</a></p>` : ""}
@@ -111,11 +123,46 @@ const FA = [["❤️ CPR (adult not breathing)", "Call 108/112. Push hard and fa
 $("#firstAid").innerHTML = `<div class="card"><h2>First aid</h2>${FA.map(([t, x]) => `<details><summary>${t}</summary><div class="lt">${x}</div></details>`).join("")}</div>`;
 
 // ---------- chat
-const chat = $("#chat"), hist = [];
+const chat = $("#chat");
+// ---------- chat sessions, saved only in this browser (localStorage) — never uploaded
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+let chats = store.get("zcChats") || [], cur = null;
+const saveChats = () => store.set("zcChats", chats.slice(0, 60));
+function persist() {
+  if (!cur.m.length) return;
+  cur.at = Date.now(); if (!cur.title || cur.title === "New chat") cur.title = (cur.m.find(x => x.r === "me")?.t || "Chat").slice(0, 48);
+  if (!chats.includes(cur)) chats.unshift(cur); chats.sort((a, b) => b.at - a.at); saveChats(); drawList();
+}
+function openChat(c) { cur = c; chat.innerHTML = cur.m.map(x => `<div class="msg ${x.r}"><div class="b">${x.h}</div></div>`).join(""); $("#drawer").hidden = true; chat.lastElementChild?.scrollIntoView({ block: "end" }); }
+function newChat(focus) { openChat({ id: Date.now().toString(36), title: "New chat", at: Date.now(), m: [] }); if (focus === true) $("#q").focus(); }
+const ago = t => { const s = (Date.now() - t) / 1000; return s < 3600 ? Math.max(1, Math.round(s / 60)) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : new Date(t).toLocaleDateString(); };
+function drawList() {
+  const l = $("#chatList"); if (!l) return;
+  l.innerHTML = chats.length ? chats.map(c => `<div class="ci${c === cur ? " on" : ""}" data-id="${c.id}"><span><b>${esc(c.title)}</b><small>${ago(c.at)} · ${c.m.length} messages</small></span><button data-del="${c.id}" aria-label="Delete">🗑</button></div>`).join("") : `<p class="sub">No saved chats yet.</p>`;
+}
+$("#v-ask").insertAdjacentHTML("afterbegin", `<div class="tools"><button class="chip" id="chatsBtn">☰ Chats</button><button class="chip" id="newBtn">＋ New chat</button></div>
+<div class="card" id="drawer" hidden><h3 style="margin-top:0">Your chats</h3><p class="sub">🔒 Saved only in this browser on this device. They're never uploaded — nobody else, on any other computer, phone or network, can see them.</p><div id="chatList"></div>
+<div class="chips" style="margin-top:12px"><button class="chip" id="clearAll">Delete all chats</button><button class="chip" id="aiOff">Turn AI off</button><button class="chip" id="aiDel">Remove AI model from this device</button></div></div>`);
+$("#chatsBtn").onclick = () => { $("#drawer").hidden = !$("#drawer").hidden; drawList(); };
+$("#newBtn").onclick = () => newChat(true);
+$("#chatList").onclick = e => {
+  const d = e.target.closest("[data-del]"); if (d) { chats = chats.filter(c => c.id !== d.dataset.del); saveChats(); if (cur.id === d.dataset.del) newChat(); drawList(); return; }
+  const c = chats.find(x => x.id === e.target.closest(".ci")?.dataset.id); if (c) openChat(c);
+};
+$("#clearAll").onclick = () => { if (confirm("Delete all your saved chats on this device?")) { chats = []; saveChats(); newChat(); drawList(); } };
+$("#aiOff").onclick = async () => { localStorage.removeItem("zcModel"); try { await AI.engine?.unload(); } catch {} AI.engine = null; aiBox(); };
+$("#aiDel").onclick = async () => {
+  if (!confirm("Remove the downloaded AI model from this device? You can download it again any time.")) return;
+  try { const w = await import("https://esm.run/@mlc-ai/web-llm"); for (const m of MODELS) await w.deleteModelAllInfoInCache(m.id); } catch {}
+  localStorage.removeItem("zcModel"); try { await AI.engine?.unload(); } catch {} AI.engine = null; aiBox();
+};
 const ASK = ["Fever and body ache since yesterday", "What is Dolo 650?", "Acidity after dinner", "Diet for diabetes", "Home remedy for cough", "Pan 40 side effects"];
 $("#askChips").innerHTML = ASK.map(x => `<button class="chip">${x}</button>`).join("");
 $("#askChips").onclick = e => { if (e.target.matches(".chip")) { $("#q").value = e.target.textContent; send(); } };
-function add(who, html) { const d = document.createElement("div"); d.className = "msg " + who; d.innerHTML = `<div class="b">${html}</div>`; chat.appendChild(d); d.scrollIntoView({ behavior: "smooth", block: "end" }); return d.firstChild; }
+function add(who, html, text) {
+  const d = document.createElement("div"); d.className = "msg " + who; d.innerHTML = `<div class="b">${html}</div>`; chat.appendChild(d); d.scrollIntoView({ behavior: "smooth", block: "end" });
+  const rec = { r: who, h: html, t: text ?? d.innerText.slice(0, 1500) }; cur.m.push(rec); persist(); d.firstChild.rec = rec; return d.firstChild;
+}
 function md(t) {
   t = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#{1,4}\s*(.+)$/gm, "<h4>$1</h4>");
   return t.split(/\n{2,}/).map(b => /^\s*([-*•]|\d+\.)\s/m.test(b) ? b.replace(/^(?!\s*([-*•]|\d+\.)\s)(.+)$/gm, "<p>$2</p>").replace(/^\s*(?:[-*•]|\d+\.)\s+(.+)$/gm, "<li>$1</li>").replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>") : b.startsWith("<h4>") ? b.replace(/\n/g, "<br>") : `<p>${b.replace(/\n/g, "<br>")}</p>`).join("");
@@ -128,10 +175,17 @@ function findMedIn(text) {
   const generics = ["paracetamol", "ibuprofen", "aspirin", "cetirizine", "metformin", "amoxicillin", "azithromycin", "omeprazole", "pantoprazole", "diclofenac", "levothyroxine", "amlodipine", "atorvastatin", "montelukast", "ondansetron", "loperamide", "dextromethorphan", "fexofenadine", "losartan", "telmisartan", "ciprofloxacin", "metronidazole", "prednisolone", "insulin", "salbutamol", "ranitidine", "famotidine", "domperidone", "albendazole", "fluconazole", "clotrimazole"];
   return generics.find(g => t.includes(g)) || null;
 }
+// Unknown words: ask openFDA whether any of them is a medicine.
+async function guessMed(text) {
+  const words = cleanName(text).split(" ").filter(w => w.length >= 5 && !/^(fever|pain|about|what|which|tablet|medicine|having|since|after|before|night|morning|stomach|headache|throat|cough|daily|taking|should|could|would|there|their|these|those)$/.test(w)).slice(0, 3);
+  for (const w of words) { const L = await fda(w); if (L) return w; }
+  return null;
+}
 async function send() {
-  const q = $("#q").value.trim(); if (!q) return; $("#q").value = ""; add("me", esc(q));
+  const q = $("#q").value.trim(); if (!q) return; $("#q").value = ""; add("me", esc(q), q);
   const em = emergency(q); if (em.length) add("ai", emHTML(em).replace(/class="card red"/g, 'class="red"'));
-  const medName = findMedIn(q), conds = matchConds(q, 2);
+  const conds = matchConds(q, 2);
+  let medName = findMedIn(q); if (!medName && !conds.length && !em.length) medName = await guessMed(q);
   let med = null; if (medName) med = await medInfo(medName).catch(() => null);
   if (AI.engine) return aiAnswer(q, med, conds);
   if (med) add("ai", medHTML(med).replace('class="card"', 'class=""'));
@@ -163,7 +217,7 @@ async function loadAI(i) {
     $("#aiMsg").textContent = "Starting…";
     const webllm = await import("https://esm.run/@mlc-ai/web-llm");
     AI.engine = await webllm.CreateMLCEngine(m.id, { initProgressCallback: p => { $("#aiBar") && ($("#aiBar").style.width = Math.round((p.progress || 0) * 100) + "%"); $("#aiMsg") && ($("#aiMsg").textContent = p.text || ""); } });
-    AI.label = m.label; localStorage.zcModel = i; aiBox(); add("ai", "<p>✅ AI assistant ready. Ask me anything about medicines, symptoms, diet or wellness.</p>");
+    AI.label = m.label; localStorage.zcModel = i; aiBox();
   } catch (e) { $("#aiMsg").textContent = "Couldn't start the AI: " + (e.message || e) + ". Try the Quick model, or a desktop browser with WebGPU."; AI.engine = null; }
   AI.loading = false;
 }
@@ -171,16 +225,17 @@ async function aiAnswer(q, med, conds) {
   let ref = "";
   for (const c of conds) ref += `\n[${c.n}] ${c.about} Red flags: ${c.red.join("; ")}. Self-care: ${c.self.join("; ")}. OTC: ${c.otc.map(o => o.g + " " + o.d).join("; ") || "none — needs doctor"}. ${c.warn || ""} Eat: ${c.eat.join(", ")}. Avoid: ${c.avoid.join(", ")}. Ayurveda: ${c.ay.join(", ")}. Homeopathy: ${c.ho.join(", ")}.`;
   if (med) { ref += `\n[Medicine ${med.brand || med.main}] contains ${med.generic}.`; const L = med.label; if (L) for (const k of ["indications_and_usage", "purpose", "dosage_and_administration", "directions", "contraindications", "warnings", "adverse_reactions"]) if (L[k]) ref += ` ${k}: ${L[k][0].slice(0, 500)}`; if (med.wk?.extract) ref += ` Summary: ${med.wk.extract.slice(0, 500)}`; }
-  const box = add("ai", `<span class="dots">Thinking</span>`);
-  hist.push({ role: "user", content: q });
-  const msgs = [{ role: "system", content: SYS + (ref ? "\n\nREFERENCE:" + ref : "") }, ...hist.slice(-6)];
+  const hist = cur.m.filter(x => x.t && !x.sys).slice(-7, -0 || undefined).map(x => ({ role: x.r === "me" ? "user" : "assistant", content: x.t.slice(0, 1200) }));
+  const box = add("ai", `<span class="dots">Thinking</span>`, "");
+  const msgs = [{ role: "system", content: SYS + (ref ? "\n\nREFERENCE:" + ref : "") }, ...hist];
   let out = "";
   try {
     const stream = await AI.engine.chat.completions.create({ messages: msgs, stream: true, temperature: 0.3, max_tokens: 600 });
     for await (const ch of stream) { out += ch.choices[0]?.delta?.content || ""; box.innerHTML = md(out); }
   } catch (e) { box.innerHTML = "Sorry, the AI hit an error: " + esc(e.message || e); }
   box.innerHTML = md(out) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>`;
-  hist.push({ role: "assistant", content: out });
+  box.rec.h = box.innerHTML; box.rec.t = out; persist();
 }
+newChat(); if (chats[0] && Date.now() - chats[0].at < 6 * 3600e3) openChat(chats[0]); drawList();
 aiBox();
 if (localStorage.zcModel && navigator.gpu) loadAI(+localStorage.zcModel);

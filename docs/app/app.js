@@ -6,7 +6,7 @@ const US = { paracetamol: "acetaminophen", salbutamol: "albuterol", frusemide: "
 const norm = s => s.toLowerCase().replace(/[^a-z0-9 +.-]/g, " ").replace(/\s+/g, " ").trim();
 
 // ---------- views
-const views = { ask: "#v-ask", med: "#v-med", sym: "#v-sym", sos: "#v-sos" };
+const views = { ask: "#v-ask", med: "#v-med", sym: "#v-sym", sos: "#v-sos", lib: "#v-lib", more: "#v-more" };
 function show(v) {
   document.querySelectorAll(".view").forEach(e => e.classList.remove("on")); $(views[v]).classList.add("on");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
@@ -95,6 +95,7 @@ async function searchMed(q) {
 window.zcMed = q => { show("med"); $("#medQ").value = q; searchMed(q); };
 $("#medGo").onclick = () => searchMed($("#medQ").value);
 $("#medQ").onkeydown = e => { if (e.key === "Enter") searchMed(e.target.value); };
+$("#medQ").addEventListener("input", () => drawDict());
 $("#medChips").innerHTML = ["Dolo 650", "Combiflam", "Pan 40", "Cetirizine", "Azithromycin", "Metformin", "Montair LC", "Ibuprofen", "Digene", "Shelcal"].map(x => `<button class="chip">${x}</button>`).join("");
 $("#medChips").onclick = e => { if (e.target.matches(".chip")) { $("#medQ").value = e.target.textContent; searchMed(e.target.textContent); } };
 
@@ -218,7 +219,7 @@ async function aiAnswer(q, med, conds) {
   if (med) { ref += `\n[Medicine ${med.brand || med.main}] contains ${med.generic}.`; const L = med.label; if (L) for (const k of ["indications_and_usage", "purpose", "dosage_and_administration", "directions", "contraindications", "warnings", "adverse_reactions"]) if (L[k]) ref += ` ${k}: ${L[k][0].slice(0, 500)}`; if (med.wk?.extract) ref += ` Summary: ${med.wk.extract.slice(0, 500)}`; }
   const hist = cur.m.filter(x => x.t && !x.sys).slice(-7, -0 || undefined).map(x => ({ role: x.r === "me" ? "user" : "assistant", content: x.t.slice(0, 1200) }));
   const box = add("ai", `<span class="typing"><i></i><i></i><i></i></span>`, "");
-  const msgs = [{ role: "system", content: SYS + (ref ? "\n\nREFERENCE:" + ref : "") }, ...hist];
+  const msgs = [{ role: "system", content: SYS + profileText() + (ref ? "\n\nREFERENCE:" + ref : "") }, ...hist];
   let out = "", err = "";
   try {
     const r = await fetch(AI.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs }) });
@@ -241,3 +242,119 @@ document.querySelectorAll(".tile").forEach(t => t.onclick = () => { if (t.datase
 const qa = $("#q"); qa.addEventListener("input", () => { qa.style.height = "42px"; qa.style.height = Math.min(140, qa.scrollHeight) + "px"; });
 $("#medList").innerHTML = Object.keys(BR).filter(k => k.length > 3).map(k => `<option value="${k.replace(/\b./g, c => c.toUpperCase())}">`).join("");
 aiBox();
+
+// ======================= v2: dictionary, sheet, library, tools, profile, reminders, settings
+$("#sosBtn").onclick = () => show("sos");
+const sheet = (html) => { $("#sheetBody").innerHTML = html; $("#sheet").classList.add("open"); $("#sheet .panel").scrollTop = 0; };
+$("#sheet").onclick = e => { if (e.target.id === "sheet" || e.target.classList.contains("grab") || e.target.closest("[data-close]")) $("#sheet").classList.remove("open"); };
+addEventListener("keydown", e => { if (e.key === "Escape") { $("#sheet").classList.remove("open"); closeReader(); } });
+
+// ---------- dictionary
+const D = window.ZC_DICT, SYSN = { en: "Modern medicine", ay: "Ayurveda", ho: "Homeopathy" }, ICO = { en: "💊", ay: "🌿", ho: "💧" };
+let dictK = "all";
+const dictItems = () => [...D.en.map((x, i) => ({ k: "en", i, n: x[0], a: x[1], u: x[3], rx: x[6] })), ...D.ay.map((x, i) => ({ k: "ay", i, n: x[0], a: x[1], u: x[2] })), ...D.ho.map((x, i) => ({ k: "ho", i, n: x[0], a: x[1], u: x[2] }))];
+function drawDict() {
+  const q = norm($("#medQ").value || "");
+  const items = dictItems().filter(x => (dictK === "all" || x.k === dictK) && (!q || norm(x.n + " " + x.a + " " + x.u).includes(q)));
+  $("#dictNote").textContent = dictK === "all" ? `${items.length} entries · tap any card for details` : (window.ZC_DICT_NOTE[dictK] || "");
+  $("#dictList").innerHTML = items.length ? items.map(x => `<button class="dent" data-k="${x.k}" data-i="${x.i}"><span class="av ${x.k}">${ICO[x.k]}</span><span><b>${esc(x.n)}${x.rx ? '<span class="rx">Rx</span>' : ""}</b><small>${esc(x.u)}</small></span></button>`).join("")
+    : `<div class="card"><p>No dictionary match. Press <b>Search</b> to look up the official label for “${esc($("#medQ").value)}”.</p></div>`;
+}
+$("#dictSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; dictK = b.dataset.k; $("#dictSeg").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); drawDict(); };
+$("#dictList").onclick = e => { const b = e.target.closest(".dent"); if (b) openEntry(b.dataset.k, +b.dataset.i); };
+function allergyWarn(name) { const al = norm(PROF.allergies || ""); return al && al.split(/[ ,;]+/).some(w => w.length > 3 && norm(name).includes(w)) ? `<div class="red"><h3>⚠️ This may match your allergy: ${esc(PROF.allergies)}</h3></div>` : ""; }
+function openEntry(k, i) {
+  const x = D[k][i], note = `<p class="sub" style="font-size:12.5px">${esc(window.ZC_DICT_NOTE[k])}</p>`;
+  let body = "";
+  if (k === "en") body = `<dl class="kv"><dt>Also known as</dt><dd>${esc(x[1])}</dd><dt>Type</dt><dd>${esc(x[2])}</dd><dt>Used for</dt><dd>${esc(x[3])}</dd><dt>Usual adult dose</dt><dd><b style="color:var(--g2)">${esc(x[4])}</b></dd><dt>Cautions</dt><dd>${esc(x[5])}</dd></dl>${x[6] ? `<div class="amb">🔴 Prescription only — take exactly as your doctor prescribes.</div>` : ""}<p style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn" data-close onclick="zcMed('${esc(x[0])}')">Official label & side effects</button><button class="btn alt" data-close onclick="zcAskAbout('${esc(x[0])}')">Ask the AI</button></p>`;
+  if (k === "ay") body = `<dl class="kv"><dt>Also called</dt><dd>${esc(x[1])}</dd><dt>Traditionally used for</dt><dd>${esc(x[2])}</dd><dt>How it's taken</dt><dd>${esc(x[3])}</dd><dt>Cautions</dt><dd>${esc(x[4])}</dd></dl><p><button class="btn alt" data-close onclick="zcAskAbout('${esc(x[0])} (Ayurveda)')">Ask the AI</button></p>`;
+  if (k === "ho") body = `<dl class="kv"><dt>Made from</dt><dd>${esc(x[1])}</dd><dt>Traditionally used for</dt><dd>${esc(x[2])}</dd></dl>`;
+  sheet(`<span class="tag">${ICO[k]} ${SYSN[k]}</span><h2 style="margin:8px 0 4px;font-size:24px">${esc(x[0])}${k === "en" && x[6] ? '<span class="rx">Rx</span>' : ""}</h2>${allergyWarn(x[0] + " " + x[1])}${body}${note}`);
+}
+drawDict();
+
+// ---------- library & reader
+const BOOKS = window.ZC_BOOKS, READ = store.get("zcRead") || {};
+let rb = null, rc = 0;
+function drawBooks() {
+  $("#books").innerHTML = BOOKS.map(b => { const done = READ[b.id] != null ? Math.round((READ[b.id] + 1) / b.ch.length * 100) : 0;
+    return `<button class="book" data-b="${b.id}"><div class="cv" style="background:linear-gradient(150deg,${b.c},#0f2a1c)"><span>${b.i}</span><div><i>Zestcare Library</i><b>${esc(b.t)}</b></div></div><small>${esc(b.s)} · ${b.ch.length} chapters</small><div class="bar2"><i style="width:${done}%"></i></div></button>`; }).join("");
+}
+$("#books").onclick = e => { const b = e.target.closest(".book"); if (b) openBook(b.dataset.b); };
+function openBook(id, ch) { rb = BOOKS.find(b => b.id === id); rc = ch ?? READ[id] ?? 0; $("#reader").classList.add("open"); document.body.style.overflow = "hidden"; drawPage(); }
+function drawPage() {
+  const c = rb.ch[rc]; $("#rdTitle").textContent = rb.t;
+  $("#rdBody").innerHTML = `<div class="k">Chapter ${rc + 1} of ${rb.ch.length}</div><h2>${esc(c.t)}</h2>${c.x.split("\n\n").map(p => `<p>${esc(p)}</p>`).join("")}${rc === rb.ch.length - 1 ? `<p style="text-align:center;color:var(--sub);margin-top:30px">— The end · ${esc(rb.t)} —<br><small>General education, not medical advice.</small></p>` : ""}`;
+  $("#rdBody").scrollTop = 0; $("#rdProg").style.width = ((rc + 1) / rb.ch.length * 100) + "%";
+  $("#rdPrev").disabled = rc === 0; $("#rdNext").textContent = rc === rb.ch.length - 1 ? "Finish ✓" : "Next ›";
+  READ[rb.id] = rc; store.set("zcRead", READ);
+}
+function closeReader() { if (!$("#reader").classList.contains("open")) return; $("#reader").classList.remove("open"); document.body.style.overflow = ""; drawBooks(); }
+$("#rdBack").onclick = closeReader;
+$("#rdPrev").onclick = () => { if (rc > 0) { rc--; drawPage(); } };
+$("#rdNext").onclick = () => { if (rc < rb.ch.length - 1) { rc++; drawPage(); } else closeReader(); };
+$("#rdSize").onclick = () => { const a = $("#rdBody"), z = (parseFloat(a.style.fontSize) || 1.15) + .1; a.style.fontSize = (z > 1.55 ? 1 : z) + "em"; };
+$("#rdToc").onclick = () => sheet(`<h2 style="margin:4px 0 10px">${esc(rb.t)}</h2><div class="list">${rb.ch.map((c, i) => `<div class="li" style="cursor:pointer" data-close onclick="zcCh(${i})"><span class="ico">${i + 1}</span><span>${esc(c.t)}</span>${i === rc ? "📖" : ""}</div>`).join("")}</div>`);
+window.zcCh = i => { rc = i; drawPage(); };
+drawBooks();
+
+// ---------- health profile (local only)
+let PROF = store.get("zcProfile") || {};
+function profileText() {
+  const p = PROF, parts = [];
+  if (p.age) parts.push("age " + p.age); if (p.sex) parts.push(p.sex); if (p.weight) parts.push(p.weight + " kg"); if (p.preg === "yes") parts.push("PREGNANT");
+  if (p.allergies) parts.push("allergies: " + p.allergies); if (p.cond) parts.push("conditions: " + p.cond); if (p.meds) parts.push("current medicines: " + p.meds);
+  return parts.length ? "\n\nUSER PROFILE (consider it, especially allergies, pregnancy and interactions): " + parts.join("; ") + "." : "";
+}
+function drawProfile() {
+  const p = PROF, f = (k, label, ph, type = "text") => `<label class="fld"><span>${label}</span><input data-p="${k}" type="${type}" value="${esc(p[k] || "")}" placeholder="${ph}"></label>`;
+  $("#profile").innerHTML = `<p class="sub" style="margin-top:0">🔒 Stays only on this device. Used to make answers safer — for example to warn about allergies or medicines in pregnancy.</p>
+  <div class="row2">${f("age", "Age", "e.g. 34", "number")}${f("weight", "Weight (kg)", "e.g. 68", "number")}</div>
+  <div class="row2"><label class="fld"><span>Sex</span><select data-p="sex"><option value="">—</option><option ${p.sex === "male" ? "selected" : ""}>male</option><option ${p.sex === "female" ? "selected" : ""}>female</option></select></label>
+  <label class="fld"><span>Pregnant?</span><select data-p="preg"><option value="">No / not applicable</option><option value="yes" ${p.preg === "yes" ? "selected" : ""}>Yes</option></select></label></div>
+  ${f("allergies", "Allergies", "e.g. penicillin, sulfa")}${f("cond", "Health conditions", "e.g. diabetes, asthma")}${f("meds", "Medicines I take", "e.g. metformin 500, thyronorm 50")}<p class="sub" id="pSaved" style="margin:0;font-size:12.5px"></p>`;
+  $("#profile").oninput = e => { const k = e.target.dataset.p; if (!k) return; PROF[k] = e.target.value.trim(); store.set("zcProfile", PROF); $("#pSaved").textContent = "✓ Saved on this device"; };
+}
+drawProfile();
+
+// ---------- tools
+const TOOLS = [
+ ["bmi", "⚖️", "BMI", "Body mass index (Asian cut-offs)"], ["water", "💧", "Water", "How much to drink daily"], ["kid", "🧒", "Child dose", "Paracetamol syrup by weight"],
+ ["cal", "🔥", "Calories", "Daily energy needs"], ["bp", "❤️", "BP check", "What your reading means"], ["due", "🤰", "Due date", "Pregnancy due date"]];
+$("#tools").innerHTML = TOOLS.map(t => `<button class="tool" data-t="${t[0]}"><span>${t[1]}</span><b>${t[2]}</b><small>${t[3]}</small></button>`).join("");
+const inp = (id, label, ph, v = "") => `<label class="fld"><span>${label}</span><input id="${id}" type="number" inputmode="decimal" placeholder="${ph}" value="${v}"></label>`;
+const TOOL_UI = {
+  bmi: () => [`<h2>BMI calculator</h2><div class="row2">${inp("t1", "Height (cm)", "165")}${inp("t2", "Weight (kg)", "65", PROF.weight || "")}</div>`, () => { const h = +$("#t1").value / 100, w = +$("#t2").value; if (!h || !w) return ""; const b = w / h / h, c = b < 18.5 ? "Underweight" : b < 23 ? "Healthy" : b < 25 ? "Overweight" : "Obese"; return `<b class="big">${b.toFixed(1)}</b>${c} (Asian cut-offs: healthy 18.5–22.9). Healthy weight for your height: ${(18.5 * h * h).toFixed(0)}–${(22.9 * h * h).toFixed(0)} kg.`; }],
+  water: () => [`<h2>Daily water</h2>${inp("t1", "Weight (kg)", "65", PROF.weight || "")}`, () => { const w = +$("#t1").value; if (!w) return ""; const l = w * 0.035; return `<b class="big">${l.toFixed(1)} L</b>About ${Math.round(l / 0.25)} glasses a day. Add 0.5–1 L in hot weather, exercise or fever. Kidney or heart failure patients: follow your doctor's limit.`; }],
+  kid: () => [`<h2>Child paracetamol dose</h2>${inp("t1", "Child's weight (kg)", "12")}`, () => { const w = +$("#t1").value; if (!w) return ""; const mg = Math.min(15 * w, 1000); return `<b class="big">${Math.round(mg)} mg</b>per dose, every 6 hours if needed, max 4 doses in 24 hours.<br>• 120 mg/5 ml syrup: <b>${(mg / 24).toFixed(1)} ml</b><br>• 250 mg/5 ml syrup: <b>${(mg / 50).toFixed(1)} ml</b><br>• 125 mg/5 ml syrup: <b>${(mg / 25).toFixed(1)} ml</b><p class="sub">Use the syringe from the pack. Under 3 months with fever: see a doctor, don't treat at home.</p>`; }],
+  cal: () => [`<h2>Daily calories</h2><div class="row2">${inp("t1", "Age", "34", PROF.age || "")}${inp("t2", "Weight (kg)", "65", PROF.weight || "")}</div><div class="row2">${inp("t3", "Height (cm)", "165")}<label class="fld"><span>Sex</span><select id="t4"><option>male</option><option ${PROF.sex === "female" ? "selected" : ""}>female</option></select></label></div><label class="fld"><span>Activity</span><select id="t5"><option value="1.2">Mostly sitting</option><option value="1.375" selected>Light (walks)</option><option value="1.55">Moderate exercise</option><option value="1.725">Very active</option></select></label>`, () => { const a = +$("#t1").value, w = +$("#t2").value, h = +$("#t3").value; if (!a || !w || !h) return ""; const bmr = 10 * w + 6.25 * h - 5 * a + ($("#t4").value === "male" ? 5 : -161), t = bmr * +$("#t5").value; return `<b class="big">${Math.round(t)} kcal</b>to keep your weight. To lose about 0.5 kg a week: ~${Math.round(t - 500)} kcal. Resting needs (BMR): ${Math.round(bmr)} kcal.`; }],
+  bp: () => [`<h2>Blood pressure check</h2><div class="row2">${inp("t1", "Top number (systolic)", "120")}${inp("t2", "Bottom number (diastolic)", "80")}</div>`, () => { const a = +$("#t1").value, b = +$("#t2").value; if (!a || !b) return ""; const r = a >= 180 || b >= 120 ? ["🚨 Very high", "If you have chest pain, breathlessness, weakness or severe headache, call 108 now. Otherwise recheck in 5 minutes and see a doctor today."] : a >= 140 || b >= 90 ? ["High", "See a doctor; check again on 2–3 different days."] : a >= 130 || b >= 85 ? ["Borderline high", "Cut salt, walk daily, recheck in a few weeks."] : a < 90 || b < 60 ? ["Low", "If dizzy or fainting, drink fluids and see a doctor."] : ["Normal", "Keep checking once a year after 30."]; return `<b class="big">${a}/${b}</b><b>${r[0]}</b> — ${r[1]}`; }],
+  due: () => [`<h2>Pregnancy due date</h2><label class="fld"><span>First day of last period</span><input id="t1" type="date"></label>`, () => { const v = $("#t1").value; if (!v) return ""; const d = new Date(v), due = new Date(d.getTime() + 280 * 864e5), wk = Math.floor((Date.now() - d) / 864e5 / 7); return `<b class="big">${due.toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}</b>${wk >= 0 && wk < 43 ? `You are about <b>${wk} weeks</b> pregnant. ` : ""}Take folic acid, iron and calcium as advised and register for free antenatal check-ups.`; }],
+};
+$("#tools").onclick = e => { const b = e.target.closest(".tool"); if (!b) return; const [html, calc] = TOOL_UI[b.dataset.t](); sheet(html + `<div id="tRes"></div>`); const run = () => { const r = calc(); $("#tRes").innerHTML = r ? `<div class="result">${r}</div>` : ""; }; $("#sheetBody").oninput = run; $("#sheetBody").onchange = run; run(); };
+
+// ---------- medicine reminders (while Zestcare is open)
+let REM = store.get("zcRem") || [];
+function drawRem() {
+  $("#rem").innerHTML = `<p class="sub" style="margin-top:0">Get a reminder at set times while Zestcare is open in a tab. Saved only on this device.</p>
+  <div class="list">${REM.map((r, i) => `<div class="li"><span class="ico">⏰</span><span><b>${esc(r.n)}</b> · ${esc(r.t)}</span><button class="chip" data-rd="${i}">Remove</button></div>`).join("") || `<p class="sub">No reminders yet.</p>`}</div>
+  <div class="row2" style="align-items:end"><label class="fld"><span>Medicine</span><input id="rN" placeholder="e.g. Thyronorm 50"></label><label class="fld"><span>Time</span><input id="rT" type="time" value="08:00"></label></div><button class="btn" id="rAdd">Add reminder</button>`;
+  $("#rAdd").onclick = () => { const n = $("#rN").value.trim(), t = $("#rT").value; if (!n || !t) return; REM.push({ n, t }); store.set("zcRem", REM); if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); drawRem(); };
+  $("#rem").querySelectorAll("[data-rd]").forEach(b => b.onclick = () => { REM.splice(+b.dataset.rd, 1); store.set("zcRem", REM); drawRem(); });
+}
+drawRem();
+let lastFire = "";
+setInterval(() => { const n = new Date(), hm = n.toTimeString().slice(0, 5), key = n.toDateString() + hm; if (key === lastFire) return;
+  REM.filter(r => r.t === hm).forEach(r => { lastFire = key; const msg = `⏰ Time to take ${r.n}`; if ("Notification" in window && Notification.permission === "granted") new Notification("Zestcare", { body: msg, icon: "../img/icon-192.png" }); sheet(`<h2>${esc(msg)}</h2><p class="sub">Reminder from Zestcare.</p><button class="btn" data-close>Done</button>`); }); }, 20000);
+
+// ---------- settings
+const ST = store.get("zcSet") || {};
+function applySet() { const r = document.documentElement; ST.theme && ST.theme !== "auto" ? r.dataset.theme = ST.theme : delete r.dataset.theme; ST.size === "l" ? r.dataset.size = "l" : delete r.dataset.size; }
+function drawSet() {
+  const seg = (k, opts) => `<div class="seg" data-s="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${(ST[k] || opts[0][0]) === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
+  $("#settings").innerHTML = `<label class="fld"><span>Theme</span></label>${seg("theme", [["auto", "Auto"], ["light", "☀️ Light"], ["dark", "🌙 Dark"]])}<label class="fld"><span>Text size</span></label>${seg("size", [["n", "Normal"], ["l", "Large"]])}
+  <div class="chips" style="margin-top:12px"><button class="chip" id="wipe">Erase all my data on this device</button></div><p class="sub" style="font-size:12.5px">Zestcare ${"v2"} · Medicine labels: openFDA · Summaries: Wikipedia · AI: Cloudflare Workers AI (free)</p>`;
+  $("#settings").querySelectorAll(".seg").forEach(g => g.onclick = e => { const b = e.target.closest("button"); if (!b) return; ST[g.dataset.s] = b.dataset.v; store.set("zcSet", ST); applySet(); drawSet(); });
+  $("#wipe").onclick = () => { if (confirm("Erase all chats, profile, reminders, reading progress and settings from this device?")) { ["zcChats", "zcProfile", "zcRem", "zcRead", "zcSet", "zcDisc", "zcAiOff"].forEach(k => localStorage.removeItem(k)); location.reload(); } };
+}
+applySet(); drawSet();

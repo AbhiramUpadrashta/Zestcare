@@ -1,4 +1,4 @@
-// Zestcare — medicines, symptoms, first aid and a private on-device AI (WebLLM). © 2026 Abhiram Upadrashta · Mr Zestaro & Co · MIT
+// Zestcare — medicines, symptoms, first aid and a free cloud AI assistant. © 2026 Abhiram Upadrashta · Mr Zestaro & Co · MIT
 const $ = s => document.querySelector(s), esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const KB = window.ZC_KB, BR = window.ZC_BRANDS, ANDROID = /android=1/.test(location.search) || !!window.ZestcareAndroid;
 if (localStorage.zcDisc) $("#disc")?.remove();

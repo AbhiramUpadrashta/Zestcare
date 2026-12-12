@@ -8,7 +8,7 @@ const norm = s => s.toLowerCase().replace(/[^a-z0-9 +.-]/g, " ").replace(/\s+/g,
 // ---------- views
 const views = { ask: "#v-ask", med: "#v-med", sym: "#v-sym", sos: "#v-sos", lib: "#v-lib", more: "#v-more" };
 function show(v) {
-  if (!views[v] || !$(views[v])) { location.reload(); return; }
+  if (!views[v] || !$(views[v])) { if (!sessionStorage.zcReloaded) { sessionStorage.zcReloaded = 1; location.reload(); } return; }
   document.querySelectorAll(".view").forEach(e => e.classList.remove("on")); $(views[v]).classList.add("on");
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
   $("#chatbar").style.display = v === "ask" ? "" : "none"; scrollTo(0, 0);

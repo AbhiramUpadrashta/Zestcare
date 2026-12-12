@@ -142,7 +142,7 @@ function drawList() {
 }
 $("#v-ask").insertAdjacentHTML("afterbegin", `<div class="tools"><button class="chip" id="chatsBtn">☰ Chats</button><button class="chip" id="newBtn">＋ New chat</button></div>
 <div class="card" id="drawer" hidden><h3 style="margin-top:0">Your chats</h3><p class="sub">🔒 Saved only in this browser on this device. They're never uploaded — nobody else, on any other computer, phone or network, can see them.</p><div id="chatList"></div>
-<div class="chips" style="margin-top:12px"><button class="chip" id="clearAll">Delete all chats</button><button class="chip" id="aiOff">Turn AI off</button><button class="chip" id="aiDel">Remove AI model from this device</button></div></div>`);
+<div class="chips" style="margin-top:12px"><button class="chip" id="clearAll">Delete all chats</button><button class="chip" id="aiOff">Turn AI off</button></div></div>`);
 $("#chatsBtn").onclick = () => { $("#drawer").hidden = !$("#drawer").hidden; drawList(); };
 $("#newBtn").onclick = () => newChat(true);
 $("#chatList").onclick = e => {
@@ -150,12 +150,7 @@ $("#chatList").onclick = e => {
   const c = chats.find(x => x.id === e.target.closest(".ci")?.dataset.id); if (c) openChat(c);
 };
 $("#clearAll").onclick = () => { if (confirm("Delete all your saved chats on this device?")) { chats = []; saveChats(); newChat(); drawList(); } };
-$("#aiOff").onclick = async () => { localStorage.removeItem("zcModel"); try { await AI.engine?.unload(); } catch {} AI.engine = null; aiBox(); };
-$("#aiDel").onclick = async () => {
-  if (!confirm("Remove the downloaded AI model from this device? You can download it again any time.")) return;
-  try { const w = await import("https://esm.run/@mlc-ai/web-llm"); for (const m of MODELS) await w.deleteModelAllInfoInCache(m.id); } catch {}
-  localStorage.removeItem("zcModel"); try { await AI.engine?.unload(); } catch {} AI.engine = null; aiBox();
-};
+$("#aiOff").onclick = () => { localStorage.zcAiOff = "1"; AI.on = false; aiBox(); };
 const ASK = ["Fever and body ache since yesterday", "What is Dolo 650?", "Acidity after dinner", "Diet for diabetes", "Home remedy for cough", "Pan 40 side effects"];
 $("#askChips").innerHTML = ASK.map(x => `<button class="chip">${x}</button>`).join("");
 $("#askChips").onclick = e => { if (e.target.matches(".chip")) { $("#q").value = e.target.textContent; send(); } };
@@ -195,31 +190,19 @@ async function send() {
 $("#send").onclick = send; $("#q").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } };
 window.zcAskAbout = n => { show("ask"); $("#q").value = `Tell me about ${n}: uses, dose, side effects and precautions`; send(); };
 
-// ---------- on-device AI (WebLLM)
-const AI = { engine: null, loading: false };
-const MODELS = [{ id: "Qwen2.5-1.5B-Instruct-q4f16_1-MLC", label: "Quick", size: "≈1 GB" }, { id: "Llama-3.2-3B-Instruct-q4f16_1-MLC", label: "Smarter", size: "≈2 GB" }, { id: "Phi-3.5-mini-instruct-q4f16_1-MLC", label: "Best (Phi-3.5)", size: "≈2.2 GB" }];
+// ---------- AI assistant (cloud, Cloudflare Workers AI — nothing is downloaded to the device)
+const AI = { url: window.ZC_AI_URL || "", on: localStorage.zcAiOff !== "1" };
+Object.defineProperty(AI, "engine", { get: () => AI.url && AI.on });
 const SYS = `You are Zestcare, a careful, friendly health assistant (not a doctor). Answer in clear simple English, under 220 words, with short headings and bullet points.
 For symptoms give: possible common causes (say it is not a diagnosis), self-care, common over-the-counter medicines with typical adult doses and key cautions, what to eat and avoid, then optional "Ayurveda (traditional)" and "Homeopathy (no proven benefit beyond placebo)" lines, and "See a doctor if" red flags.
 For medicines give: what it is, uses, usual adult dose, side effects, who should avoid it, interactions.
-Rules: never prescribe antibiotics, steroids, sleeping pills, opioids or other prescription-only medicines — say a doctor must decide. Ask about age, pregnancy, allergies and other illnesses when it matters. For emergencies tell them to call 108/112. Use ONLY the medicine names and doses given in the REFERENCE below — do not invent doses. If the reference has no dose, say "ask a pharmacist for the dose". If unsure, say so.`;
+Rules: never prescribe antibiotics, steroids, sleeping pills, opioids or other prescription-only medicines — say a doctor must decide. Ask about age, pregnancy, allergies and other illnesses when it matters. For emergencies tell them to call 108/112. Prefer the doses in the REFERENCE below; never invent unusual doses. If unsure, say so.`;
 function aiBox() {
-  const gpu = !!navigator.gpu;
-  const cached = localStorage.zcModel;
-  $("#aiBox").innerHTML = AI.engine ? `<b>🤖 AI assistant is on</b> <span class="sub">— runs privately on this device (${esc(AI.label)}). Free-form questions welcome.</span>`
-   : !gpu ? `<b>🤖 Private AI assistant</b><p class="sub">The on-device AI needs WebGPU — use Chrome or Edge on a laptop/desktop, or recent Chrome on Android. The medicine and symptom guides above work everywhere.</p>${ANDROID ? `<button class="btn alt" onclick="ZestcareAndroid.openUrl('https://zestaro.foo.ng/Zestcare/app/')">Open in Chrome</button>` : ""}`
-   : `<b>🤖 Turn on the private AI assistant</b><p class="sub">A free open-source AI model downloads once and then runs fully on your device — your questions never leave it. ${cached ? "Already downloaded — starts in seconds." : "Use Wi-Fi."}</p><div class="chips">${MODELS.map((m, i) => `<button class="chip" data-m="${i}">${m.label} · ${m.size}</button>`).join("")}</div><div class="bar"><i id="aiBar"></i></div><div class="sub" id="aiMsg"></div>`;
-  $("#aiBox").querySelectorAll("[data-m]").forEach(b => b.onclick = () => loadAI(+b.dataset.m));
+  $("#aiBox").innerHTML = !AI.url ? `<b>🤖 AI assistant</b> <span class="sub">— coming soon. The medicine and symptom guides work now.</span>`
+    : AI.on ? `<b>🤖 AI assistant is on</b> <span class="sub">— ask anything in your own words. Nothing is downloaded to your device; your chat history stays only in this browser.</span>`
+    : `<b>🤖 AI assistant is off</b> <button class="chip" id="aiOn">Turn on</button>`;
+  $("#aiOn") && ($("#aiOn").onclick = () => { localStorage.removeItem("zcAiOff"); AI.on = true; aiBox(); });
   $("#aiPill").textContent = AI.engine ? "AI on" : "AI off";
-}
-async function loadAI(i) {
-  if (AI.loading) return; AI.loading = true; const m = MODELS[i];
-  try {
-    $("#aiMsg").textContent = "Starting…";
-    const webllm = await import("https://esm.run/@mlc-ai/web-llm");
-    AI.engine = await webllm.CreateMLCEngine(m.id, { initProgressCallback: p => { $("#aiBar") && ($("#aiBar").style.width = Math.round((p.progress || 0) * 100) + "%"); $("#aiMsg") && ($("#aiMsg").textContent = p.text || ""); } });
-    AI.label = m.label; localStorage.zcModel = i; aiBox();
-  } catch (e) { $("#aiMsg").textContent = "Couldn't start the AI: " + (e.message || e) + ". Try the Quick model, or a desktop browser with WebGPU."; AI.engine = null; }
-  AI.loading = false;
 }
 async function aiAnswer(q, med, conds) {
   let ref = "";
@@ -228,15 +211,21 @@ async function aiAnswer(q, med, conds) {
   const hist = cur.m.filter(x => x.t && !x.sys).slice(-7, -0 || undefined).map(x => ({ role: x.r === "me" ? "user" : "assistant", content: x.t.slice(0, 1200) }));
   const box = add("ai", `<span class="dots">Thinking</span>`, "");
   const msgs = [{ role: "system", content: SYS + (ref ? "\n\nREFERENCE:" + ref : "") }, ...hist];
-  let out = "";
+  let out = "", err = "";
   try {
-    const stream = await AI.engine.chat.completions.create({ messages: msgs, stream: true, temperature: 0.3, max_tokens: 600 });
-    for await (const ch of stream) { out += ch.choices[0]?.delta?.content || ""; box.innerHTML = md(out); }
-  } catch (e) { box.innerHTML = "Sorry, the AI hit an error: " + esc(e.message || e); }
+    const r = await fetch(AI.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: msgs }) });
+    if (!r.ok) { let m = ""; try { m = (await r.json()).error; } catch {} throw new Error(m || "AI unavailable (" + r.status + ")"); }
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }); const lines = buf.split("\n"); buf = lines.pop();
+      for (const l of lines) { const d = l.replace(/^data:\s*/, "").trim(); if (!d || d === "[DONE]" || !l.startsWith("data:")) continue; try { const j = JSON.parse(d); out += j.response ?? j.choices?.[0]?.delta?.content ?? ""; } catch {} }
+      box.innerHTML = md(out);
+    }
+  } catch (e) { err = e.message || String(e); }
   const verified = (med ? medHTML(med).replace('class="card"', 'class=""') : "") + conds.map(c => condHTML(c).replace('class="card"', 'class=""')).join("<hr>");
-  box.innerHTML = md(out) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>` + (verified ? `<details><summary>📗 Zestcare checked guide (doses & warnings)</summary>${verified}</details>` : "");
+  box.innerHTML = (err && !out ? `<p>Sorry — ${esc(err)}</p><p class="sub">Here is the checked guide instead:</p>` : md(out)) + `<p class="sub" style="font-size:12px;margin-top:8px">AI can be wrong. Not medical advice — confirm with a doctor or pharmacist.</p>` + (verified ? `<details><summary>📗 Zestcare checked guide (doses & warnings)</summary>${verified}</details>` : "");
   box.rec.h = box.innerHTML; box.rec.t = out; persist();
 }
 newChat(); if (chats[0] && Date.now() - chats[0].at < 6 * 3600e3) openChat(chats[0]); drawList();
 aiBox();
-if (localStorage.zcModel && navigator.gpu) loadAI(+localStorage.zcModel);
